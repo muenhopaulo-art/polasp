@@ -24,7 +24,7 @@ export default function PublishPage() {
     description: '',
     propertyType: 'terreno' as 'terreno' | 'casa inacabada',
     location: '',
-    price: '', // Este será o Preço Base do vendedor
+    price: '', 
     commissionStrategy: 'add_to_buyer' as 'add_to_buyer' | 'absorb_by_seller',
     size: '',
     currentCondition: '',
@@ -75,8 +75,8 @@ export default function PublishPage() {
     setFormData(prev => ({ ...prev, description: desc }));
   };
 
-  const handleStrategyChange = (strategy: 'add_to_buyer' | 'absorb_by_seller') => {
-    setFormData(prev => ({ ...prev, commissionStrategy: strategy }));
+  const handleStrategyChange = (strategy: string) => {
+    setFormData(prev => ({ ...prev, commissionStrategy: strategy as any }));
   };
 
   return (
@@ -107,14 +107,14 @@ export default function PublishPage() {
                     className="flex flex-col sm:flex-row gap-4 sm:gap-8"
                   >
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="terreno" id="terreno" />
-                      <Label htmlFor="terreno" className="flex items-center gap-2 cursor-pointer font-medium">
+                      <RadioGroupItem value="terreno" id="type-terreno" />
+                      <Label htmlFor="type-terreno" className="flex items-center gap-2 cursor-pointer font-medium">
                         <LandPlot className="h-4 w-4 text-primary" /> Terreno
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="casa inacabada" id="casa" />
-                      <Label htmlFor="casa" className="flex items-center gap-2 cursor-pointer font-medium">
+                      <RadioGroupItem value="casa inacabada" id="type-casa" />
+                      <Label htmlFor="type-casa" className="flex items-center gap-2 cursor-pointer font-medium">
                         <Building2 className="h-4 w-4 text-primary" /> Casa Inacabada
                       </Label>
                     </div>
@@ -173,14 +173,13 @@ export default function PublishPage() {
               </CardContent>
             </Card>
 
-            {/* Configuração de Preço e Comissão */}
             <Card className="border-primary/20 shadow-lg overflow-hidden border-2">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
                   Preço e Comissão do App
                 </CardTitle>
-                <CardDescription>Defina como a taxa de intermediação será aplicada. Você pode alterar entre as opções para comparar.</CardDescription>
+                <CardDescription>Defina como a taxa de intermediação será aplicada.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="space-y-4">
@@ -204,32 +203,32 @@ export default function PublishPage() {
                   <Label className="text-base font-bold">Estratégia de Comissão</Label>
                   <RadioGroup 
                     value={formData.commissionStrategy}
-                    onValueChange={(v) => handleStrategyChange(v as any)}
+                    onValueChange={handleStrategyChange}
                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                   >
-                    <div 
+                    <Label 
+                      htmlFor="add_to_buyer"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted bg-white hover:border-primary/30'}`} 
-                      onClick={() => handleStrategyChange('add_to_buyer')}
                     >
                       <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
                       <div className="space-y-1">
-                        <Label htmlFor="add_to_buyer" className="font-bold cursor-pointer text-base">Adicionar ao comprador</Label>
-                        <p className="text-xs text-muted-foreground leading-relaxed">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
+                        <span className="font-bold text-base block">Adicionar ao comprador</span>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
                       </div>
-                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary" />}
-                    </div>
+                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary pointer-events-none" />}
+                    </Label>
 
-                    <div 
+                    <Label 
+                      htmlFor="absorb_by_seller"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted bg-white hover:border-accent/30'}`} 
-                      onClick={() => handleStrategyChange('absorb_by_seller')}
                     >
                       <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
                       <div className="space-y-1">
-                        <Label htmlFor="absorb_by_seller" className="font-bold cursor-pointer text-base">Deduzir do meu valor</Label>
-                        <p className="text-xs text-muted-foreground leading-relaxed">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
+                        <span className="font-bold text-base block">Deduzir do meu valor</span>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
                       </div>
-                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent" />}
-                    </div>
+                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent pointer-events-none" />}
+                    </Label>
                   </RadioGroup>
                 </div>
 
@@ -350,12 +349,12 @@ export default function PublishPage() {
                       className="space-y-3"
                     >
                       <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 transition-colors cursor-pointer">
-                        <RadioGroupItem value="vista" id="vista" />
-                        <Label htmlFor="vista" className="cursor-pointer font-medium">Apenas Pagamento Integral (À Vista)</Label>
+                        <RadioGroupItem value="vista" id="pay-vista" />
+                        <Label htmlFor="pay-vista" className="cursor-pointer font-medium">Apenas Pagamento Integral (À Vista)</Label>
                       </div>
                       <div className="flex items-center space-x-3 p-3 rounded-xl border border-primary/20 bg-primary/5 cursor-pointer">
-                        <RadioGroupItem value="parcelado" id="parcelado" />
-                        <Label htmlFor="parcelado" className="cursor-pointer font-bold text-primary">Permitir Parcelamento</Label>
+                        <RadioGroupItem value="parcelado" id="pay-parcelado" />
+                        <Label htmlFor="pay-parcelado" className="cursor-pointer font-bold text-primary">Permitir Parcelamento</Label>
                       </div>
                     </RadioGroup>
                   </div>
