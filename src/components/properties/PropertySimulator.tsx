@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Calculator, Banknote, CalendarCheck } from 'lucide-react';
+import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2 } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 
 interface PropertySimulatorProps {
   property: Property;
@@ -19,9 +21,10 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const minDownPayment = (price * paymentTerms.minDownPaymentPercentage) / 100;
   
   const [downPayment, setDownPayment] = useState(minDownPayment);
-  // Se o maxDurationMonths for menor que 12, inicializa com o máximo permitido, senão usa 12 como padrão se disponível
   const [months, setMonths] = useState<number>(Math.min(12, paymentTerms.maxDurationMonths));
   const [monthlyPayment, setMonthlyPayment] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
   useEffect(() => {
     const remaining = price - downPayment;
@@ -36,6 +39,19 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     }).format(value);
   };
 
+  const handleRequestProposal = () => {
+    setIsSubmitting(true);
+    // Simulação de delay de rede
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setIsSubmitted(true);
+      toast({
+        title: "Proposta Enviada!",
+        description: "O vendedor receberá seus dados e entrará em contato em breve.",
+      });
+    }, 2000);
+  };
+
   if (!paymentTerms.allowInstallments) {
     return (
       <Card className="bg-muted/30">
@@ -47,9 +63,26 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     );
   }
 
-  // Opções inteligentes de parcelas baseadas no limite do imóvel
+  if (isSubmitted) {
+    return (
+      <Card className="border-green-500 bg-green-50 shadow-lg sticky top-24">
+        <CardContent className="p-8 text-center space-y-4">
+          <div className="h-16 w-16 bg-green-500 rounded-full flex items-center justify-center mx-auto animate-bounce">
+            <CheckCircle2 className="h-10 w-10 text-white" />
+          </div>
+          <h3 className="text-xl font-bold text-green-700">Proposta Enviada!</h3>
+          <p className="text-sm text-green-600 leading-relaxed">
+            Sua simulação de <strong>{formatCurrency(monthlyPayment)}/mês</strong> por <strong>{months} meses</strong> foi registrada. Verifique seu perfil para acompanhar o status.
+          </p>
+          <Button variant="outline" className="w-full border-green-200 text-green-700 hover:bg-green-100" onClick={() => setIsSubmitted(false)}>
+            Nova Simulação
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= paymentTerms.maxDurationMonths);
-  // Garante que o limite máximo está sempre incluído se não estiver nos padrões acima
   if (!durationOptions.includes(paymentTerms.maxDurationMonths)) {
     durationOptions.push(paymentTerms.maxDurationMonths);
     durationOptions.sort((a, b) => a - b);
@@ -122,9 +155,16 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           </div>
         </div>
 
-        <Button className="w-full bg-accent hover:bg-accent/90 gap-2 h-12 text-lg font-bold">
-          <CalendarCheck className="h-5 w-5" />
-          Solicitar Proposta
+        <Button 
+          className="w-full bg-accent hover:bg-accent/90 gap-2 h-12 text-lg font-bold"
+          onClick={handleRequestProposal}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <><Loader2 className="h-5 w-5 animate-spin" /> Processando...</>
+          ) : (
+            <><CalendarCheck className="h-5 w-5" /> Solicitar Proposta</>
+          )}
         </Button>
       </CardContent>
     </Card>
