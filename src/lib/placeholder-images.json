@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "terreno-talatona",
+      "description": "Terreno amplo em Talatona",
+      "imageUrl": "https://picsum.photos/seed/terreno1/800/600",
+      "imageHint": "land plot"
+    },
+    {
+      "id": "casa-inacabada-viana",
+      "description": "Casa inacabada em Viana",
+      "imageUrl": "https://picsum.photos/seed/casa1/800/600",
+      "imageHint": "unfinished house"
+    },
+    {
+      "id": "terreno-benfica",
+      "description": "Terreno estratégico em Benfica",
+      "imageUrl": "https://picsum.photos/seed/terreno2/800/600",
+      "imageHint": "vacant lot"
+    },
+    {
+      "id": "casa-inacabada-camama",
+      "description": "Estrutura de vivenda no Camama",
+      "imageUrl": "https://picsum.photos/seed/casa2/800/600",
+      "imageHint": "construction site house"
+    },
+    {
+      "id": "terreno-zango",
+      "description": "Loteamento no Zango",
+      "imageUrl": "https://picsum.photos/seed/terreno3/800/600",
+      "imageHint": "real estate land"
+    }
+  ]
 }
