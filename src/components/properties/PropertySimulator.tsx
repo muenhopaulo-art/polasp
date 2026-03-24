@@ -81,8 +81,8 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         <CardContent className="p-6 text-center space-y-3">
           <Banknote className="h-10 w-10 mx-auto text-muted-foreground" />
           <div className="space-y-1">
-            <p className="font-bold text-primary">Preço Fixo</p>
-            <p className="text-xs text-muted-foreground">Este imóvel aceita apenas pagamento integral e o valor não é negociável.</p>
+            <p className="font-bold text-primary">Preço Fixo à Vista</p>
+            <p className="text-xs text-muted-foreground">Este imóvel não aceita parcelamento ou negociações no momento.</p>
           </div>
           <Button className="w-full bg-primary font-bold">Tenho Interesse</Button>
         </CardContent>
@@ -147,12 +147,12 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               </Button>
             )}
             {view === 'simulate' ? <Calculator className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
-            {view === 'simulate' ? "Simulador" : "Negociar Preço"}
+            {view === 'simulate' ? "Plano de Pagamento" : "Negociar Preço"}
           </CardTitle>
         </div>
         <CardDescription>
           {view === 'simulate' 
-            ? "Configure a entrada e o prazo de pagamento."
+            ? "O vendedor permite parcelamento nas condições abaixo."
             : "Sugira um valor diferente para este imóvel."
           }
         </CardDescription>
@@ -176,7 +176,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                     onValueChange={(vals) => setDownPayment(vals[0])}
                     className="py-4"
                   />
-                  <p className="text-[10px] text-muted-foreground text-center italic">Mínimo de {paymentTerms.minDownPaymentPercentage}% do valor total</p>
+                  <p className="text-[10px] text-muted-foreground text-center italic">Mínimo obrigatório de {paymentTerms.minDownPaymentPercentage}% ({formatCurrency(minDownPayment)}) definido pelo vendedor.</p>
                 </div>
 
                 <Separator />
@@ -229,7 +229,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               <div className="space-y-4 py-4">
                 <div className="p-4 bg-muted/50 rounded-2xl text-center border border-dashed">
                   <Banknote className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                  <p className="text-sm font-medium">Este vendedor aceita apenas pagamento à vista.</p>
+                  <p className="text-sm font-medium">Este vendedor aceita apenas pagamento integral à vista.</p>
                 </div>
                 <Button className="w-full bg-primary h-14 rounded-2xl font-black text-lg">Tenho Interesse</Button>
               </div>
@@ -241,7 +241,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 className="w-full border-accent text-accent hover:bg-accent/5 gap-2 h-12 font-bold rounded-2xl"
                 onClick={() => setView('negotiate')}
               >
-                <MessageCircle className="h-5 w-5" /> Negociar Valor
+                <MessageCircle className="h-5 w-5" /> Sugerir Contraproposta
               </Button>
             )}
           </>
@@ -253,20 +253,20 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             </div>
 
             <div className="space-y-3">
-              <Label htmlFor="counter" className="text-sm font-bold text-muted-foreground uppercase">Sua Contraproposta (AOA)</Label>
+              <Label htmlFor="counter" className="text-sm font-bold text-muted-foreground uppercase">Sua Sugestão (AOA)</Label>
               <div className="relative">
                 <span className="absolute left-4 top-4 font-black text-muted-foreground text-xl">AOA</span>
                 <Input 
                   id="counter"
                   type="number"
-                  placeholder="Insira o valor..."
+                  placeholder="Ex: 12000000"
                   className="h-16 pl-16 text-2xl font-black bg-white rounded-2xl border-accent/20 focus:border-accent focus:ring-accent"
                   value={counterProposal}
                   onChange={(e) => setCounterProposal(e.target.value)}
                 />
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Sugira um valor justo para ambas as partes. O vendedor será notificado imediatamente para análise.
+                O vendedor definirá se aceita ou não sua sugestão de valor.
               </p>
             </div>
 
@@ -276,14 +276,14 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 onClick={handleSendCounterProposal}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Send className="h-5 w-5" /> Sugerir Novo Valor</>}
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Send className="h-5 w-5" /> Enviar Contraproposta</>}
               </Button>
               <Button 
                 variant="ghost" 
                 className="w-full h-10 text-muted-foreground font-medium"
                 onClick={() => setView('simulate')}
               >
-                Cancelar e voltar
+                Voltar ao simulador
               </Button>
             </div>
           </div>

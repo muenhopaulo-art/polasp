@@ -9,10 +9,9 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles, Info, CheckCircle2, PlusCircle, MessageCircle } from 'lucide-react';
+import { MapPin, Building2, LandPlot, Banknote, Sparkles, Info, CheckCircle2, MessageCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -31,7 +30,7 @@ export default function PublishPage() {
     size: '',
     currentCondition: '',
     paymentOptions: 'parcelado',
-    minDownPayment: 30,
+    minDownPayment: 30, // Porcentagem
     maxDuration: 12,
     amenities: [] as string[],
     usp: [] as string[]
@@ -42,19 +41,23 @@ export default function PublishPage() {
 
   const priceCalculations = useMemo(() => {
     if (formData.commissionStrategy === 'add_to_buyer') {
+      const finalPrice = basePrice + commissionValue;
       return {
-        finalPrice: basePrice + commissionValue,
+        finalPrice,
         sellerReceives: basePrice,
+        minEntryValue: (finalPrice * formData.minDownPayment) / 100,
         feeDescription: `A taxa de ${APP_FEE_PERCENTAGE}% será adicionada ao valor que o comprador paga.`
       };
     } else {
+      const finalPrice = basePrice;
       return {
-        finalPrice: basePrice,
+        finalPrice,
         sellerReceives: basePrice - commissionValue,
+        minEntryValue: (finalPrice * formData.minDownPayment) / 100,
         feeDescription: `A taxa de ${APP_FEE_PERCENTAGE}% será deduzida do valor que você recebe.`
       };
     }
-  }, [basePrice, formData.commissionStrategy, commissionValue]);
+  }, [basePrice, formData.commissionStrategy, commissionValue, formData.minDownPayment]);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -89,7 +92,7 @@ export default function PublishPage() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-bold font-headline text-primary">Publicar Novo Imóvel</h1>
-            <p className="text-muted-foreground">Preencha os detalhes e encontre o comprador ideal em minutos.</p>
+            <p className="text-muted-foreground">O vendedor é quem dita as regras do negócio.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -179,9 +182,9 @@ export default function PublishPage() {
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
-                  Preço e Comissão do App
+                  Preço e Estratégia
                 </CardTitle>
-                <CardDescription>Defina como a taxa de intermediação será aplicada.</CardDescription>
+                <CardDescription>Defina o valor e como a taxa do app será aplicada.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="space-y-4">
@@ -201,7 +204,7 @@ export default function PublishPage() {
                 </div>
 
                 <div className="space-y-4">
-                  <Label className="text-base font-bold">Estratégia de Comissão</Label>
+                  <Label className="text-base font-bold">Quem paga a comissão de 10%?</Label>
                   <RadioGroup 
                     value={formData.commissionStrategy} 
                     onValueChange={handleStrategyChange}
@@ -213,8 +216,8 @@ export default function PublishPage() {
                     >
                       <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
                       <div className="space-y-1">
-                        <span className="font-bold text-base block">Adicionar ao comprador</span>
-                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
+                        <span className="font-bold text-base block">O Comprador</span>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">A taxa é somada ao seu preço. Você recebe o valor integral.</p>
                       </div>
                       {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary pointer-events-none" />}
                     </Label>
@@ -225,8 +228,8 @@ export default function PublishPage() {
                     >
                       <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
                       <div className="space-y-1">
-                        <span className="font-bold text-base block">Deduzir do meu valor</span>
-                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
+                        <span className="font-bold text-base block">Eu (Vendedor)</span>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">A taxa é descontada do seu valor. Preço final mais atrativo.</p>
                       </div>
                       {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent pointer-events-none" />}
                     </Label>
@@ -234,41 +237,23 @@ export default function PublishPage() {
                 </div>
 
                 <div className="bg-muted/30 p-6 md:p-8 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-6">
-                  <h4 className="font-bold text-sm uppercase tracking-[0.2em] text-muted-foreground text-center">Resumo Financeiro</h4>
+                  <h4 className="font-bold text-sm uppercase tracking-[0.2em] text-muted-foreground text-center">Resumo de Ganhos</h4>
                   
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center px-2">
-                      <span className="text-sm text-muted-foreground">Preço Base:</span>
-                      <span className="font-bold text-lg">{formatCurrency(basePrice)}</span>
-                    </div>
-                    <div className={`flex justify-between items-center px-4 py-3 rounded-xl border ${formData.commissionStrategy === 'add_to_buyer' ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-accent/10 border-accent/20 text-accent'}`}>
-                      <span className="text-sm font-bold flex items-center gap-1.5">
-                        Taxa LarAngola (10%):
-                        <Info className="h-4 w-4 opacity-70" />
-                      </span>
-                      <span className="font-bold">
-                        {formData.commissionStrategy === 'add_to_buyer' ? '+' : '-'} {formatCurrency(commissionValue)}
-                      </span>
-                    </div>
-                    
-                    <Separator />
-                    
-                    <div className="space-y-4 pt-2">
-                      <div className="flex justify-between items-center bg-white p-4 rounded-2xl border shadow-sm">
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-lg text-primary">Preço Final (App)</span>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Valor que o comprador verá</p>
-                        </div>
-                        <span className="text-2xl font-black text-primary">{formatCurrency(priceCalculations.finalPrice)}</span>
+                    <div className="flex justify-between items-center bg-white p-4 rounded-2xl border shadow-sm">
+                      <div className="space-y-0.5">
+                        <span className="font-bold text-lg text-primary">Preço para o Comprador</span>
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Valor que aparecerá no anúncio</p>
                       </div>
+                      <span className="text-2xl font-black text-primary">{formatCurrency(priceCalculations.finalPrice)}</span>
+                    </div>
 
-                      <div className="flex justify-between items-center bg-green-50 p-4 rounded-2xl border border-green-200 shadow-sm">
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-sm text-green-700">Você Receberá</span>
-                          <p className="text-[10px] text-green-600 uppercase font-bold tracking-tighter">Líquido após a venda</p>
-                        </div>
-                        <span className="text-xl font-black text-green-600">{formatCurrency(priceCalculations.sellerReceives)}</span>
+                    <div className="flex justify-between items-center bg-green-50 p-4 rounded-2xl border border-green-200 shadow-sm">
+                      <div className="space-y-0.5">
+                        <span className="font-bold text-sm text-green-700">Seu Recebimento Líquido</span>
+                        <p className="text-[10px] text-green-600 uppercase font-bold tracking-tighter">Valor que você terá na mão</p>
                       </div>
+                      <span className="text-xl font-black text-green-600">{formatCurrency(priceCalculations.sellerReceives)}</span>
                     </div>
                   </div>
                 </div>
@@ -279,12 +264,78 @@ export default function PublishPage() {
                       <MessageCircle className="h-4 w-4 text-accent" />
                       Permitir Negociação
                     </Label>
-                    <p className="text-xs text-muted-foreground">Aceita receber propostas de valores diferentes do anunciado?</p>
+                    <p className="text-xs text-muted-foreground">Aceita receber contrapropostas de valores diferentes?</p>
                   </div>
                   <Switch 
                     checked={formData.allowNegotiation}
                     onCheckedChange={(checked) => setFormData(prev => ({ ...prev, allowNegotiation: checked }))}
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-muted shadow-sm overflow-hidden">
+              <CardHeader className="bg-primary/5 border-b">
+                <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
+                  <Banknote className="h-5 w-5" />
+                  Pagamento e Parcelas (Você define a entrada)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 md:p-8 space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-5">
+                    <Label className="font-bold text-sm uppercase text-muted-foreground">Modalidade Permitida</Label>
+                    <RadioGroup 
+                      value={formData.paymentOptions}
+                      onValueChange={(v) => setFormData(prev => ({ ...prev, paymentOptions: v }))}
+                      className="space-y-3"
+                    >
+                      <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 transition-colors cursor-pointer">
+                        <RadioGroupItem value="vista" id="pay-vista" />
+                        <Label htmlFor="pay-vista" className="cursor-pointer font-medium">Apenas Pagamento À Vista</Label>
+                      </div>
+                      <div className="flex items-center space-x-3 p-3 rounded-xl border border-primary/20 bg-primary/5 cursor-pointer">
+                        <RadioGroupItem value="parcelado" id="pay-parcelado" />
+                        <Label htmlFor="pay-parcelado" className="cursor-pointer font-bold text-primary">Aceitar Parcelamento</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  {formData.paymentOptions === 'parcelado' && (
+                    <div className="space-y-6 p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-in zoom-in-95 duration-300">
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-end mb-1">
+                          <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima Obrigatória (%)</Label>
+                          <span className="text-xs font-bold text-primary">{formatCurrency(priceCalculations.minEntryValue)}</span>
+                        </div>
+                        <Input 
+                          type="number" 
+                          value={formData.minDownPayment} 
+                          min={10} 
+                          max={90}
+                          className="h-11 font-bold"
+                          onChange={(e) => setFormData(prev => ({ ...prev, minDownPayment: Number(e.target.value) }))}
+                        />
+                        <p className="text-[10px] text-muted-foreground italic">O comprador não poderá simular uma entrada menor que {formData.minDownPayment}% ({formatCurrency(priceCalculations.minEntryValue)}).</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="font-bold text-xs uppercase text-primary">Prazo Máximo de Parcelamento</Label>
+                        <select 
+                          className="w-full border rounded-xl h-11 px-3 bg-white font-bold"
+                          value={formData.maxDuration}
+                          onChange={(e) => setFormData(prev => ({ ...prev, maxDuration: Number(e.target.value) }))}
+                        >
+                          <option value="3">3 Meses (Mínimo)</option>
+                          <option value="6">6 Meses</option>
+                          <option value="12">12 Meses (1 Ano)</option>
+                          <option value="24">24 Meses (2 Anos)</option>
+                          <option value="36">36 Meses (3 Anos)</option>
+                          <option value="48">48 Meses (4 Anos)</option>
+                          <option value="60">60 Meses (5 Anos - Máximo)</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -320,68 +371,6 @@ export default function PublishPage() {
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-muted shadow-sm overflow-hidden">
-              <CardHeader className="bg-primary/5 border-b">
-                <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
-                  <Banknote className="h-5 w-5" />
-                  Pagamento e Prazos
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 md:p-8 space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-5">
-                    <Label className="font-bold text-sm uppercase text-muted-foreground">Modalidade Permitida</Label>
-                    <RadioGroup 
-                      value={formData.paymentOptions}
-                      onValueChange={(v) => setFormData(prev => ({ ...prev, paymentOptions: v }))}
-                      className="space-y-3"
-                    >
-                      <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 transition-colors cursor-pointer">
-                        <RadioGroupItem value="vista" id="pay-vista" />
-                        <Label htmlFor="pay-vista" className="cursor-pointer font-medium">Apenas Pagamento Integral (À Vista)</Label>
-                      </div>
-                      <div className="flex items-center space-x-3 p-3 rounded-xl border border-primary/20 bg-primary/5 cursor-pointer">
-                        <RadioGroupItem value="parcelado" id="pay-parcelado" />
-                        <Label htmlFor="pay-parcelado" className="cursor-pointer font-bold text-primary">Permitir Parcelamento</Label>
-                      </div>
-                    </RadioGroup>
-                  </div>
-
-                  {formData.paymentOptions === 'parcelado' && (
-                    <div className="space-y-6 p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-in zoom-in-95 duration-300">
-                      <div className="space-y-2">
-                        <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima (%)</Label>
-                        <Input 
-                          type="number" 
-                          value={formData.minDownPayment} 
-                          min={10} 
-                          max={90}
-                          className="h-11 font-bold"
-                          onChange={(e) => setFormData(prev => ({ ...prev, minDownPayment: Number(e.target.value) }))}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="font-bold text-xs uppercase text-primary">Prazo Máximo</Label>
-                        <select 
-                          className="w-full border rounded-xl h-11 px-3 bg-white font-bold"
-                          value={formData.maxDuration}
-                          onChange={(e) => setFormData(prev => ({ ...prev, maxDuration: Number(e.target.value) }))}
-                        >
-                          <option value="3">3 Meses (Mínimo)</option>
-                          <option value="6">6 Meses</option>
-                          <option value="12">12 Meses (1 Ano)</option>
-                          <option value="24">24 Meses (2 Anos)</option>
-                          <option value="36">36 Meses (3 Anos)</option>
-                          <option value="48">48 Meses (4 Anos)</option>
-                          <option value="60">60 Meses (5 Anos - Máximo)</option>
-                        </select>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>
