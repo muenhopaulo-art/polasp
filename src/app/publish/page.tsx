@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles, Info, CheckCircle2 } from 'lucide-react';
+import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles, Info, CheckCircle2, PlusCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -75,8 +75,12 @@ export default function PublishPage() {
     setFormData(prev => ({ ...prev, description: desc }));
   };
 
+  const handleStrategyChange = (strategy: 'add_to_buyer' | 'absorb_by_seller') => {
+    setFormData(prev => ({ ...prev, commissionStrategy: strategy }));
+  };
+
   return (
-    <div className="min-h-screen bg-muted/30 pb-20">
+    <div className="min-h-screen bg-muted/30 pb-24">
       <Navbar />
       
       <main className="container px-4 mx-auto pt-10">
@@ -89,29 +93,29 @@ export default function PublishPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-primary/5 border-b">
-                <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
-                  <Building2 className="h-5 w-5 text-primary" />
+                <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
+                  <Building2 className="h-5 w-5" />
                   Informações Básicas
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-6">
                 <div className="space-y-4">
-                  <Label>Tipo de Propriedade</Label>
+                  <Label className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Tipo de Propriedade</Label>
                   <RadioGroup 
-                    defaultValue="terreno" 
+                    value={formData.propertyType} 
                     onValueChange={(v) => setFormData(prev => ({ ...prev, propertyType: v as any }))}
-                    className="flex gap-6"
+                    className="flex flex-col sm:flex-row gap-4 sm:gap-8"
                   >
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="terreno" id="terreno" />
-                      <Label htmlFor="terreno" className="flex items-center gap-1 cursor-pointer">
-                        <LandPlot className="h-4 w-4" /> Terreno
+                      <Label htmlFor="terreno" className="flex items-center gap-2 cursor-pointer font-medium">
+                        <LandPlot className="h-4 w-4 text-primary" /> Terreno
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="casa inacabada" id="casa" />
-                      <Label htmlFor="casa" className="flex items-center gap-1 cursor-pointer">
-                        <Building2 className="h-4 w-4" /> Casa Inacabada
+                      <Label htmlFor="casa" className="flex items-center gap-2 cursor-pointer font-medium">
+                        <Building2 className="h-4 w-4 text-primary" /> Casa Inacabada
                       </Label>
                     </div>
                   </RadioGroup>
@@ -124,6 +128,7 @@ export default function PublishPage() {
                       id="title" 
                       placeholder="Ex: Lote Premium em Talatona" 
                       required 
+                      className="h-11"
                       onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                     />
                   </div>
@@ -133,7 +138,7 @@ export default function PublishPage() {
                       <MapPin className="absolute left-3 top-3 h-4 w-4 text-accent" />
                       <Input 
                         id="location" 
-                        className="pl-10" 
+                        className="pl-10 h-11" 
                         placeholder="Ex: Viana, Luanda" 
                         required 
                         onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
@@ -150,6 +155,7 @@ export default function PublishPage() {
                       type="number" 
                       placeholder="0" 
                       required 
+                      className="h-11"
                       onChange={(e) => setFormData(prev => ({ ...prev, size: e.target.value }))}
                     />
                   </div>
@@ -159,6 +165,7 @@ export default function PublishPage() {
                       id="condition" 
                       placeholder="Ex: Vedado, Com alicerces" 
                       required 
+                      className="h-11"
                       onChange={(e) => setFormData(prev => ({ ...prev, currentCondition: e.target.value }))}
                     />
                   </div>
@@ -167,100 +174,109 @@ export default function PublishPage() {
             </Card>
 
             {/* Configuração de Preço e Comissão */}
-            <Card className="border-primary/20 shadow-sm overflow-hidden border-2">
+            <Card className="border-primary/20 shadow-lg overflow-hidden border-2">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
                   Preço e Comissão do App
                 </CardTitle>
-                <CardDescription>Defina como a taxa de intermediação será aplicada.</CardDescription>
+                <CardDescription>Defina como a taxa de intermediação será aplicada. Você pode alterar entre as opções para comparar.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="space-y-4">
-                  <Label htmlFor="price" className="text-base">Valor do Imóvel (Preço Base)</Label>
+                  <Label htmlFor="price" className="text-base font-bold">Valor do Imóvel (Preço Base)</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-3 font-bold text-muted-foreground">AOA</span>
+                    <span className="absolute left-4 top-3.5 font-bold text-muted-foreground">AOA</span>
                     <Input 
                       id="price" 
                       type="number" 
-                      className="pl-14 h-12 text-lg font-bold"
+                      className="pl-16 h-14 text-xl font-bold bg-muted/20 border-none shadow-inner"
                       placeholder="0" 
                       required 
+                      value={formData.price}
                       onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">Este é o valor que você considera o preço de venda do seu imóvel.</p>
+                  <p className="text-xs text-muted-foreground">Este é o valor que você deseja receber pela venda da sua propriedade.</p>
                 </div>
 
                 <div className="space-y-4">
-                  <Label className="text-base">Estratégia de Comissão</Label>
+                  <Label className="text-base font-bold">Estratégia de Comissão</Label>
                   <RadioGroup 
                     value={formData.commissionStrategy}
-                    onValueChange={(v) => setFormData(prev => ({ ...prev, commissionStrategy: v as any }))}
+                    onValueChange={(v) => handleStrategyChange(v as any)}
                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                   >
-                    <div className={`relative flex items-start gap-3 p-4 rounded-xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted hover:border-primary/30'}`} onClick={() => setFormData(prev => ({ ...prev, commissionStrategy: 'add_to_buyer' }))}>
+                    <div 
+                      className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted bg-white hover:border-primary/30'}`} 
+                      onClick={() => handleStrategyChange('add_to_buyer')}
+                    >
                       <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
-                      <div>
-                        <Label htmlFor="add_to_buyer" className="font-bold cursor-pointer">Adicionar ao comprador</Label>
-                        <p className="text-xs text-muted-foreground mt-1">O comprador paga a taxa. Você recebe o valor integral.</p>
+                      <div className="space-y-1">
+                        <Label htmlFor="add_to_buyer" className="font-bold cursor-pointer text-base">Adicionar ao comprador</Label>
+                        <p className="text-xs text-muted-foreground leading-relaxed">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
                       </div>
-                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-2 right-2 h-4 w-4 text-primary" />}
+                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary" />}
                     </div>
 
-                    <div className={`relative flex items-start gap-3 p-4 rounded-xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted hover:border-accent/30'}`} onClick={() => setFormData(prev => ({ ...prev, commissionStrategy: 'absorb_by_seller' }))}>
+                    <div 
+                      className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted bg-white hover:border-accent/30'}`} 
+                      onClick={() => handleStrategyChange('absorb_by_seller')}
+                    >
                       <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
-                      <div>
-                        <Label htmlFor="absorb_by_seller" className="font-bold cursor-pointer">Deduzir do meu valor</Label>
-                        <p className="text-xs text-muted-foreground mt-1">Você absorve a taxa. Preço mais atrativo para o comprador.</p>
+                      <div className="space-y-1">
+                        <Label htmlFor="absorb_by_seller" className="font-bold cursor-pointer text-base">Deduzir do meu valor</Label>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
                       </div>
-                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-2 right-2 h-4 w-4 text-accent" />}
+                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent" />}
                     </div>
                   </RadioGroup>
                 </div>
 
-                <div className="bg-muted/30 p-6 rounded-2xl border space-y-4">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Resumo Financeiro</h4>
+                <div className="bg-muted/30 p-6 md:p-8 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-6">
+                  <h4 className="font-bold text-sm uppercase tracking-[0.2em] text-muted-foreground text-center">Resumo Financeiro</h4>
                   
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Valor Base do Imóvel:</span>
-                      <span className="font-medium">{formatCurrency(basePrice)}</span>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center px-2">
+                      <span className="text-sm text-muted-foreground">Preço Base:</span>
+                      <span className="font-bold text-lg">{formatCurrency(basePrice)}</span>
                     </div>
-                    <div className="flex justify-between items-center text-primary">
-                      <span className="text-sm flex items-center gap-1">
-                        Taxa do App ({APP_FEE_PERCENTAGE}%):
-                        <Info className="h-3 w-3" />
+                    <div className={`flex justify-between items-center px-4 py-3 rounded-xl border ${formData.commissionStrategy === 'add_to_buyer' ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-accent/10 border-accent/20 text-accent'}`}>
+                      <span className="text-sm font-bold flex items-center gap-1.5">
+                        Taxa LarAngola (10%):
+                        <Info className="h-4 w-4 opacity-70" />
                       </span>
-                      <span className="font-medium">
+                      <span className="font-bold">
                         {formData.commissionStrategy === 'add_to_buyer' ? '+' : '-'} {formatCurrency(commissionValue)}
                       </span>
                     </div>
                     
                     <Separator />
                     
-                    <div className="flex justify-between items-center pt-2">
-                      <div className="space-y-0.5">
-                        <span className="font-bold text-lg">Preço Final (Comprador)</span>
-                        <p className="text-[10px] text-muted-foreground uppercase">Valor visível no app</p>
+                    <div className="space-y-4 pt-2">
+                      <div className="flex justify-between items-center bg-white p-4 rounded-2xl border shadow-sm">
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-lg text-primary">Preço Final (App)</span>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Valor que o comprador verá</p>
+                        </div>
+                        <span className="text-2xl font-black text-primary">{formatCurrency(priceCalculations.finalPrice)}</span>
                       </div>
-                      <span className="text-2xl font-bold text-primary">{formatCurrency(priceCalculations.finalPrice)}</span>
-                    </div>
 
-                    <div className="flex justify-between items-center pt-2 bg-white/50 p-3 rounded-lg border border-dashed">
-                      <div className="space-y-0.5">
-                        <span className="font-bold text-sm">Você Receberá</span>
-                        <p className="text-[10px] text-muted-foreground uppercase">Após venda concluída</p>
+                      <div className="flex justify-between items-center bg-green-50 p-4 rounded-2xl border border-green-200 shadow-sm">
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-sm text-green-700">Você Receberá</span>
+                          <p className="text-[10px] text-green-600 uppercase font-bold tracking-tighter">Líquido após a venda</p>
+                        </div>
+                        <span className="text-xl font-black text-green-600">{formatCurrency(priceCalculations.sellerReceives)}</span>
                       </div>
-                      <span className="text-xl font-bold text-green-600">{formatCurrency(priceCalculations.sellerReceives)}</span>
                     </div>
                   </div>
 
-                  <Alert variant={formData.commissionStrategy === 'absorb_by_seller' ? 'destructive' : 'default'} className="mt-4 border-primary/20 bg-primary/5">
+                  <Alert className={`border-none ${formData.commissionStrategy === 'absorb_by_seller' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'}`}>
                     <Info className="h-4 w-4" />
-                    <AlertTitle className="text-xs font-bold uppercase">Transparência LarAngola</AlertTitle>
-                    <AlertDescription className="text-xs">
-                      {priceCalculations.feeDescription} O valor final de {formatCurrency(priceCalculations.finalPrice)} será usado para o cálculo de parcelamento.
+                    <AlertTitle className="text-xs font-black uppercase tracking-widest mb-1">Transparência Total</AlertTitle>
+                    <AlertDescription className="text-xs font-medium leading-relaxed">
+                      {priceCalculations.feeDescription} O valor final de <strong>{formatCurrency(priceCalculations.finalPrice)}</strong> será a base para as simulações de parcelamento.
                     </AlertDescription>
                   </Alert>
                 </div>
@@ -270,9 +286,9 @@ export default function PublishPage() {
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-accent/5 border-b">
                 <CardTitle className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-lg md:text-xl">
-                    <Sparkles className="h-5 w-5 text-accent" />
-                    Descrição e Detalhes
+                  <div className="flex items-center gap-2 text-lg md:text-xl text-accent">
+                    <Sparkles className="h-5 w-5" />
+                    Descrição com IA
                   </div>
                   <AIPropertyDescriptionGenerator 
                     formData={{
@@ -293,23 +309,25 @@ export default function PublishPage() {
                   <Label htmlFor="desc">Descrição Detalhada</Label>
                   <Textarea 
                     id="desc" 
-                    className="min-h-[200px]" 
-                    placeholder="Descreva os benefícios e detalhes do seu imóvel..."
+                    className="min-h-[220px] bg-muted/10 border-muted focus:bg-white transition-colors" 
+                    placeholder="Descreva os benefícios, vizinhança e detalhes técnicos do seu imóvel..."
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   />
                 </div>
 
                 <div className="space-y-4">
-                  <Label>Fotos do Imóvel</Label>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="aspect-square border-2 border-dashed rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:bg-muted/50 cursor-pointer">
-                      <ImageIcon className="h-8 w-8 mb-2" />
-                      <span className="text-[10px] text-center px-2">Adicionar Foto Principal</span>
+                  <Label className="font-bold">Fotos do Imóvel</Label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                    <div className="aspect-square border-2 border-dashed border-muted-foreground/30 rounded-2xl flex flex-col items-center justify-center text-muted-foreground hover:bg-primary/5 hover:border-primary/50 transition-all cursor-pointer group">
+                      <PlusCircle className="h-10 w-10 mb-2 group-hover:scale-110 transition-transform text-primary/50" />
+                      <span className="text-[10px] font-bold text-center px-2 uppercase tracking-tight">Foto Principal</span>
                     </div>
-                    <div className="aspect-square border rounded-xl flex items-center justify-center bg-muted/20">
-                      <PlusCircle className="h-6 w-6 text-muted-foreground" />
-                    </div>
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="aspect-square border rounded-2xl flex items-center justify-center bg-muted/10 border-muted">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground/30" />
+                      </div>
+                    ))}
                   </div>
                 </div>
               </CardContent>
@@ -319,54 +337,56 @@ export default function PublishPage() {
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
-                  Opções de Pagamento Parcelado
+                  Pagamento e Prazos
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <Label>Modalidade de Pagamento</Label>
+                  <div className="space-y-5">
+                    <Label className="font-bold text-sm uppercase text-muted-foreground">Modalidade Permitida</Label>
                     <RadioGroup 
-                      defaultValue="parcelado"
+                      value={formData.paymentOptions}
                       onValueChange={(v) => setFormData(prev => ({ ...prev, paymentOptions: v }))}
+                      className="space-y-3"
                     >
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 transition-colors cursor-pointer">
                         <RadioGroupItem value="vista" id="vista" />
-                        <Label htmlFor="vista" className="cursor-pointer">Apenas Pagamento Integral (À Vista)</Label>
+                        <Label htmlFor="vista" className="cursor-pointer font-medium">Apenas Pagamento Integral (À Vista)</Label>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-3 p-3 rounded-xl border border-primary/20 bg-primary/5 cursor-pointer">
                         <RadioGroupItem value="parcelado" id="parcelado" />
-                        <Label htmlFor="parcelado" className="cursor-pointer">Permitir Parcelamento</Label>
+                        <Label htmlFor="parcelado" className="cursor-pointer font-bold text-primary">Permitir Parcelamento</Label>
                       </div>
                     </RadioGroup>
                   </div>
 
                   {formData.paymentOptions === 'parcelado' && (
-                    <div className="space-y-6 animate-in slide-in-from-right duration-300">
+                    <div className="space-y-6 p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-in zoom-in-95 duration-300">
                       <div className="space-y-2">
-                        <Label>Entrada Mínima (%)</Label>
+                        <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima (%)</Label>
                         <Input 
                           type="number" 
-                          defaultValue={30} 
+                          value={formData.minDownPayment} 
                           min={10} 
-                          max={100}
+                          max={90}
+                          className="h-11 font-bold"
                           onChange={(e) => setFormData(prev => ({ ...prev, minDownPayment: Number(e.target.value) }))}
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Prazo Máximo de Parcelamento</Label>
+                        <Label className="font-bold text-xs uppercase text-primary">Prazo Máximo</Label>
                         <select 
-                          className="w-full border rounded-md h-10 px-3 bg-background"
+                          className="w-full border rounded-xl h-11 px-3 bg-white font-bold"
                           value={formData.maxDuration}
                           onChange={(e) => setFormData(prev => ({ ...prev, maxDuration: Number(e.target.value) }))}
                         >
-                          <option value="3">3 Meses</option>
+                          <option value="3">3 Meses (Mínimo)</option>
                           <option value="6">6 Meses</option>
                           <option value="12">12 Meses (1 Ano)</option>
                           <option value="24">24 Meses (2 Anos)</option>
                           <option value="36">36 Meses (3 Anos)</option>
                           <option value="48">48 Meses (4 Anos)</option>
-                          <option value="60">60 Meses (5 Anos)</option>
+                          <option value="60">60 Meses (5 Anos - Máximo)</option>
                         </select>
                       </div>
                     </div>
@@ -375,9 +395,23 @@ export default function PublishPage() {
               </CardContent>
             </Card>
 
-            <div className="flex flex-col-reverse md:flex-row justify-end gap-4">
-              <Button variant="outline" size="lg" type="button" className="w-full md:w-auto" onClick={() => router.back()}>Cancelar</Button>
-              <Button type="submit" size="lg" className="w-full md:w-auto bg-accent hover:bg-accent/90 px-10 font-bold">Publicar Agora</Button>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-4 pt-4">
+              <Button 
+                variant="ghost" 
+                size="lg" 
+                type="button" 
+                className="w-full sm:w-auto h-14 rounded-2xl font-bold" 
+                onClick={() => router.back()}
+              >
+                Cancelar
+              </Button>
+              <Button 
+                type="submit" 
+                size="lg" 
+                className="w-full sm:w-auto bg-primary hover:bg-primary/90 px-12 h-14 rounded-2xl font-black shadow-lg shadow-primary/20 text-lg"
+              >
+                Publicar Agora
+              </Button>
             </div>
           </form>
         </div>
@@ -385,5 +419,3 @@ export default function PublishPage() {
     </div>
   );
 }
-
-import { PlusCircle } from 'lucide-react';
