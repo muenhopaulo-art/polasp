@@ -202,13 +202,16 @@ export default function PublishPage() {
 
                 <div className="space-y-4">
                   <Label className="text-base font-bold">Estratégia de Comissão</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <RadioGroup 
+                    value={formData.commissionStrategy} 
+                    onValueChange={handleStrategyChange}
+                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                  >
                     <Label 
                       htmlFor="add_to_buyer"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted bg-white hover:border-primary/30'}`} 
-                      onClick={() => handleStrategyChange('add_to_buyer')}
                     >
-                      <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" checked={formData.commissionStrategy === 'add_to_buyer'} />
+                      <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">Adicionar ao comprador</span>
                         <p className="text-xs text-muted-foreground leading-relaxed font-normal">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
@@ -219,16 +222,15 @@ export default function PublishPage() {
                     <Label 
                       htmlFor="absorb_by_seller"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted bg-white hover:border-accent/30'}`} 
-                      onClick={() => handleStrategyChange('absorb_by_seller')}
                     >
-                      <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" checked={formData.commissionStrategy === 'absorb_by_seller'} />
+                      <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">Deduzir do meu valor</span>
                         <p className="text-xs text-muted-foreground leading-relaxed font-normal">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
                       </div>
                       {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent pointer-events-none" />}
                     </Label>
-                  </div>
+                  </RadioGroup>
                 </div>
 
                 <div className="bg-muted/30 p-6 md:p-8 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-6">
