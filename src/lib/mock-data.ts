@@ -9,7 +9,7 @@ export const MOCK_PROPERTIES: Property[] = [
     type: 'terreno',
     location: 'Talatona, Luanda',
     basePrice: 15000000,
-    finalPrice: 16500000, // 10% adicionado
+    finalPrice: 16500000,
     commissionStrategy: 'add_to_buyer',
     price: 16500000,
     sizeInSquareMeters: 600,
@@ -22,6 +22,7 @@ export const MOCK_PROPERTIES: Property[] = [
       minDownPaymentPercentage: 30,
       maxDurationMonths: 60 
     },
+    allowNegotiation: true,
     sellerId: 's1',
     sellerName: 'António Luanda',
     sellerPhone: '+244 923 000 000',
@@ -34,7 +35,7 @@ export const MOCK_PROPERTIES: Property[] = [
     type: 'casa inacabada',
     location: 'Camama, Luanda',
     basePrice: 8500000,
-    finalPrice: 8500000, // Taxa absorvida
+    finalPrice: 8500000,
     commissionStrategy: 'absorb_by_seller',
     price: 8500000,
     sizeInSquareMeters: 450,
@@ -47,6 +48,7 @@ export const MOCK_PROPERTIES: Property[] = [
       minDownPaymentPercentage: 50,
       maxDurationMonths: 24 
     },
+    allowNegotiation: false,
     sellerId: 's2',
     sellerName: 'Maria José',
     sellerPhone: '+244 912 111 222',
@@ -59,7 +61,7 @@ export const MOCK_PROPERTIES: Property[] = [
     type: 'terreno',
     location: 'Benfica, Luanda',
     basePrice: 5200000,
-    finalPrice: 5720000, // 10% adicionado
+    finalPrice: 5720000,
     commissionStrategy: 'add_to_buyer',
     price: 5720000,
     sizeInSquareMeters: 300,
@@ -72,6 +74,7 @@ export const MOCK_PROPERTIES: Property[] = [
       minDownPaymentPercentage: 100,
       maxDurationMonths: 3 
     },
+    allowNegotiation: true,
     sellerId: 's3',
     sellerName: 'Carlos Bumba',
     sellerPhone: '+244 931 333 444',

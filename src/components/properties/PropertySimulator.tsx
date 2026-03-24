@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -9,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2 } from 'lucide-react';
+import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface PropertySimulatorProps {
@@ -17,7 +16,7 @@ interface PropertySimulatorProps {
 }
 
 export function PropertySimulator({ property }: PropertySimulatorProps) {
-  const { paymentTerms, price } = property;
+  const { paymentTerms, price, allowNegotiation } = property;
   const minDownPayment = (price * paymentTerms.minDownPaymentPercentage) / 100;
   
   const [downPayment, setDownPayment] = useState(minDownPayment);
@@ -41,7 +40,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
   const handleRequestProposal = () => {
     setIsSubmitting(true);
-    // Simulação de delay de rede
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
@@ -52,12 +50,23 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     }, 2000);
   };
 
-  if (!paymentTerms.allowInstallments) {
+  const handleNegotiate = () => {
+    toast({
+      title: "Chat de Negociação",
+      description: "Abrindo canal direto com o vendedor para negociar o valor...",
+    });
+  };
+
+  if (!paymentTerms.allowInstallments && !allowNegotiation) {
     return (
       <Card className="bg-muted/30">
-        <CardContent className="p-6 text-center">
-          <Banknote className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
-          <p className="font-medium text-muted-foreground">Este imóvel aceita apenas pagamento integral à vista.</p>
+        <CardContent className="p-6 text-center space-y-3">
+          <Banknote className="h-10 w-10 mx-auto text-muted-foreground" />
+          <div className="space-y-1">
+            <p className="font-bold text-primary">Preço Fixo</p>
+            <p className="text-xs text-muted-foreground">Este imóvel aceita apenas pagamento integral e o valor não é negociável.</p>
+          </div>
+          <Button className="w-full bg-primary font-bold">Tenho Interesse</Button>
         </CardContent>
       </Card>
     );
@@ -72,7 +81,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           </div>
           <h3 className="text-xl font-bold text-green-700">Proposta Enviada!</h3>
           <p className="text-sm text-green-600 leading-relaxed">
-            Sua simulação de <strong>{formatCurrency(monthlyPayment)}/mês</strong> por <strong>{months} meses</strong> foi registrada. Verifique seu perfil para acompanhar o status.
+            Sua simulação de <strong>{formatCurrency(monthlyPayment)}/mês</strong> por <strong>{months} meses</strong> foi registrada.
           </p>
           <Button variant="outline" className="w-full border-green-200 text-green-700 hover:bg-green-100" onClick={() => setIsSubmitted(false)}>
             Nova Simulação
@@ -83,7 +92,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   }
 
   const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= paymentTerms.maxDurationMonths);
-  if (!durationOptions.includes(paymentTerms.maxDurationMonths)) {
+  if (!durationOptions.includes(paymentTerms.maxDurationMonths) && paymentTerms.allowInstallments) {
     durationOptions.push(paymentTerms.maxDurationMonths);
     durationOptions.sort((a, b) => a - b);
   }
@@ -93,79 +102,94 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       <CardHeader className="bg-primary/5 rounded-t-lg">
         <CardTitle className="flex items-center gap-2 text-primary">
           <Calculator className="h-5 w-5" />
-          Simulador de Parcelas
+          {paymentTerms.allowInstallments ? "Simulador de Parcelas" : "Opções de Compra"}
         </CardTitle>
         <CardDescription>
-          Ajuste o valor de entrada e escolha o prazo.
+          {paymentTerms.allowInstallments ? "Ajuste a entrada e o prazo." : "Este imóvel aceita apenas pagamento integral."}
         </CardDescription>
       </CardHeader>
+      
       <CardContent className="p-6 space-y-6">
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <Label className="text-sm font-bold">Valor de Entrada</Label>
-            <span className="text-primary font-bold">{formatCurrency(downPayment)}</span>
-          </div>
-          <Slider
-            value={[downPayment]}
-            min={minDownPayment}
-            max={price * 0.9}
-            step={100000}
-            onValueChange={(vals) => setDownPayment(vals[0])}
-            className="py-4"
-          />
-          <p className="text-xs text-muted-foreground">Mínimo de {paymentTerms.minDownPaymentPercentage}% ({formatCurrency(minDownPayment)})</p>
-        </div>
-
-        <Separator />
-
-        <div className="space-y-4">
-          <Label className="text-sm font-bold">Tempo de Pagamento</Label>
-          <RadioGroup 
-            value={months.toString()} 
-            onValueChange={(v) => setMonths(parseInt(v))}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
-          >
-            {durationOptions.map((m) => (
-              <div key={m}>
-                <RadioGroupItem
-                  value={m.toString()}
-                  id={`m-${m}`}
-                  className="peer sr-only"
-                />
-                <Label
-                  htmlFor={`m-${m}`}
-                  className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all"
-                >
-                  <span className="text-xs font-bold">{m >= 12 ? `${m/12}A` : `${m}M`}</span>
-                </Label>
+        {paymentTerms.allowInstallments && (
+          <>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <Label className="text-sm font-bold">Valor de Entrada</Label>
+                <span className="text-primary font-bold">{formatCurrency(downPayment)}</span>
               </div>
-            ))}
-          </RadioGroup>
-        </div>
+              <Slider
+                value={[downPayment]}
+                min={minDownPayment}
+                max={price * 0.9}
+                step={100000}
+                onValueChange={(vals) => setDownPayment(vals[0])}
+                className="py-4"
+              />
+              <p className="text-xs text-muted-foreground">Mínimo de {paymentTerms.minDownPaymentPercentage}%</p>
+            </div>
 
-        <div className="bg-accent/5 p-4 rounded-lg border border-accent/20 space-y-2">
-          <div className="flex justify-between text-xs md:text-sm">
-            <span>Restante a parcelar:</span>
-            <span className="font-medium">{formatCurrency(price - downPayment)}</span>
-          </div>
-          <Separator className="bg-accent/10" />
-          <div className="flex justify-between items-center pt-1">
-            <span className="text-xs md:text-sm font-bold">Mensalidade:</span>
-            <span className="text-lg md:text-xl font-bold text-accent">{formatCurrency(monthlyPayment)}</span>
-          </div>
-        </div>
+            <Separator />
 
-        <Button 
-          className="w-full bg-accent hover:bg-accent/90 gap-2 h-12 text-lg font-bold"
-          onClick={handleRequestProposal}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <><Loader2 className="h-5 w-5 animate-spin" /> Processando...</>
-          ) : (
-            <><CalendarCheck className="h-5 w-5" /> Solicitar Proposta</>
+            <div className="space-y-4">
+              <Label className="text-sm font-bold">Tempo de Pagamento</Label>
+              <RadioGroup 
+                value={months.toString()} 
+                onValueChange={(v) => setMonths(parseInt(v))}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+              >
+                {durationOptions.map((m) => (
+                  <div key={m}>
+                    <RadioGroupItem value={m.toString()} id={`m-${m}`} className="peer sr-only" />
+                    <Label
+                      htmlFor={`m-${m}`}
+                      className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all"
+                    >
+                      <span className="text-xs font-bold">{m >= 12 ? `${m/12}A` : `${m}M`}</span>
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+
+            <div className="bg-accent/5 p-4 rounded-lg border border-accent/20 space-y-2">
+              <div className="flex justify-between text-xs">
+                <span>Restante a parcelar:</span>
+                <span className="font-medium">{formatCurrency(price - downPayment)}</span>
+              </div>
+              <Separator className="bg-accent/10" />
+              <div className="flex justify-between items-center pt-1">
+                <span className="text-sm font-bold">Mensalidade:</span>
+                <span className="text-xl font-bold text-accent">{formatCurrency(monthlyPayment)}</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="space-y-3">
+          {paymentTerms.allowInstallments && (
+            <Button 
+              className="w-full bg-primary hover:bg-primary/90 gap-2 h-12 text-lg font-bold"
+              onClick={handleRequestProposal}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CalendarCheck className="h-5 w-5" /> Solicitar Parcelamento</>}
+            </Button>
           )}
-        </Button>
+
+          {allowNegotiation && (
+            <Button 
+              variant="outline" 
+              className="w-full border-accent text-accent hover:bg-accent/5 gap-2 h-12 font-bold"
+              onClick={handleNegotiate}
+            >
+              <MessageCircle className="h-5 w-5" /> Negociar Valor
+            </Button>
+          )}
+          
+          {!paymentTerms.allowInstallments && !allowNegotiation && (
+             <Button className="w-full bg-primary h-12 font-bold">Tenho Interesse</Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

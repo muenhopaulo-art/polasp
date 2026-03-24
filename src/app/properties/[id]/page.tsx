@@ -2,7 +2,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { MOCK_PROPERTIES } from '@/lib/mock-data';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { notFound } from 'next/navigation';
 
@@ -31,6 +31,15 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
               <Badge className="bg-primary text-white capitalize">{property.type}</Badge>
               {property.paymentTerms.allowInstallments && (
                 <Badge className="bg-accent text-white">Aceita Parcelamento</Badge>
+              )}
+              {property.allowNegotiation ? (
+                <Badge variant="outline" className="border-green-500 text-green-600 font-bold bg-green-50">
+                  <MessageCircle className="h-3 w-3 mr-1" /> Preço Negociável
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="border-muted-foreground text-muted-foreground font-bold">
+                  Preço Fixo
+                </Badge>
               )}
             </div>
             <h1 className="text-2xl md:text-4xl font-bold font-headline text-primary">{property.title}</h1>
@@ -108,32 +117,19 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
               </div>
             </section>
 
-            {/* Amenities */}
-            <section className="space-y-4">
-              <h2 className="text-xl md:text-2xl font-bold font-headline border-b pb-2">Características</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {property.amenities.map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm md:text-base">
-                    <div className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Seller Info (Desktop) */}
-            <section className="hidden md:flex bg-primary/5 p-8 rounded-3xl border border-primary/10 flex-col md:flex-row items-center gap-8">
-              <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-4xl font-bold border-2 border-primary/20">
+            {/* Seller Info */}
+            <section className="bg-primary/5 p-6 md:p-8 rounded-3xl border border-primary/10 flex flex-col md:flex-row items-center gap-6 md:gap-8">
+              <div className="h-20 w-20 md:h-24 md:w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl md:text-4xl font-bold border-2 border-primary/20">
                 {property.sellerName.charAt(0)}
               </div>
               <div className="flex-1 space-y-2 text-center md:text-left">
-                <h3 className="text-2xl font-bold font-headline">{property.sellerName}</h3>
-                <p className="text-muted-foreground">Vendedor registrado desde 2023</p>
-                <div className="flex flex-wrap justify-center md:justify-start gap-4 pt-2">
-                  <Button className="bg-primary hover:bg-primary/90 gap-2">
+                <h3 className="text-xl md:text-2xl font-bold font-headline">{property.sellerName}</h3>
+                <p className="text-muted-foreground text-sm">Vendedor registrado desde 2023</p>
+                <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
+                  <Button className="bg-primary hover:bg-primary/90 gap-2 h-10 px-4 text-sm">
                     <Phone className="h-4 w-4" /> {property.sellerPhone}
                   </Button>
-                  <Button variant="outline" className="gap-2 border-primary/30 text-primary">
+                  <Button variant="outline" className="gap-2 border-primary/30 text-primary h-10 px-4 text-sm">
                     <Mail className="h-4 w-4" /> Enviar Mensagem
                   </Button>
                 </div>

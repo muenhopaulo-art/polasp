@@ -24,6 +24,7 @@ export interface Property {
   amenities: string[];
   currentCondition: string;
   paymentTerms: PaymentTerms;
+  allowNegotiation: boolean; // Se o vendedor permite negociar o preço
   sellerId: string;
   sellerName: string;
   sellerPhone: string;

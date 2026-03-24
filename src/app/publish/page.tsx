@@ -11,7 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles, Info, CheckCircle2, PlusCircle } from 'lucide-react';
+import { Switch } from "@/components/ui/switch";
+import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles, Info, CheckCircle2, PlusCircle, MessageCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -26,6 +27,7 @@ export default function PublishPage() {
     location: '',
     price: '', 
     commissionStrategy: 'add_to_buyer' as 'add_to_buyer' | 'absorb_by_seller',
+    allowNegotiation: true,
     size: '',
     currentCondition: '',
     paymentOptions: 'parcelado',
@@ -196,21 +198,17 @@ export default function PublishPage() {
                       onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">Este é o valor que você deseja receber pela venda da sua propriedade.</p>
                 </div>
 
                 <div className="space-y-4">
                   <Label className="text-base font-bold">Estratégia de Comissão</Label>
-                  <RadioGroup 
-                    value={formData.commissionStrategy}
-                    onValueChange={handleStrategyChange}
-                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
-                  >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Label 
                       htmlFor="add_to_buyer"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted bg-white hover:border-primary/30'}`} 
+                      onClick={() => handleStrategyChange('add_to_buyer')}
                     >
-                      <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
+                      <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" checked={formData.commissionStrategy === 'add_to_buyer'} />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">Adicionar ao comprador</span>
                         <p className="text-xs text-muted-foreground leading-relaxed font-normal">O comprador paga a taxa. Você recebe o valor integral definido no preço base.</p>
@@ -221,15 +219,16 @@ export default function PublishPage() {
                     <Label 
                       htmlFor="absorb_by_seller"
                       className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted bg-white hover:border-accent/30'}`} 
+                      onClick={() => handleStrategyChange('absorb_by_seller')}
                     >
-                      <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
+                      <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" checked={formData.commissionStrategy === 'absorb_by_seller'} />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">Deduzir do meu valor</span>
                         <p className="text-xs text-muted-foreground leading-relaxed font-normal">Você absorve a taxa. O preço final é mais baixo, atraindo mais compradores.</p>
                       </div>
                       {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent pointer-events-none" />}
                     </Label>
-                  </RadioGroup>
+                  </div>
                 </div>
 
                 <div className="bg-muted/30 p-6 md:p-8 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-6">
@@ -270,14 +269,20 @@ export default function PublishPage() {
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  <Alert className={`border-none ${formData.commissionStrategy === 'absorb_by_seller' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'}`}>
-                    <Info className="h-4 w-4" />
-                    <AlertTitle className="text-xs font-black uppercase tracking-widest mb-1">Transparência Total</AlertTitle>
-                    <AlertDescription className="text-xs font-medium leading-relaxed">
-                      {priceCalculations.feeDescription} O valor final de <strong>{formatCurrency(priceCalculations.finalPrice)}</strong> será a base para as simulações de parcelamento.
-                    </AlertDescription>
-                  </Alert>
+                <div className="flex items-center justify-between p-6 bg-accent/5 rounded-2xl border border-accent/20">
+                  <div className="space-y-1">
+                    <Label className="text-base font-bold flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-accent" />
+                      Permitir Negociação
+                    </Label>
+                    <p className="text-xs text-muted-foreground">Aceita receber propostas de valores diferentes do anunciado?</p>
+                  </div>
+                  <Switch 
+                    checked={formData.allowNegotiation}
+                    onCheckedChange={(checked) => setFormData(prev => ({ ...prev, allowNegotiation: checked }))}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -313,21 +318,6 @@ export default function PublishPage() {
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   />
-                </div>
-
-                <div className="space-y-4">
-                  <Label className="font-bold">Fotos do Imóvel</Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                    <div className="aspect-square border-2 border-dashed border-muted-foreground/30 rounded-2xl flex flex-col items-center justify-center text-muted-foreground hover:bg-primary/5 hover:border-primary/50 transition-all cursor-pointer group">
-                      <PlusCircle className="h-10 w-10 mb-2 group-hover:scale-110 transition-transform text-primary/50" />
-                      <span className="text-[10px] font-bold text-center px-2 uppercase tracking-tight">Foto Principal</span>
-                    </div>
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="aspect-square border rounded-2xl flex items-center justify-center bg-muted/10 border-muted">
-                        <ImageIcon className="h-8 w-8 text-muted-foreground/30" />
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </CardContent>
             </Card>
