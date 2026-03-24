@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Home, Search, PlusCircle, User, MapPin } from 'lucide-react';
+import { PlusCircle, Search, User } from 'lucide-react';
 
 export function Navbar() {
   return (
@@ -8,7 +8,7 @@ export function Navbar() {
       <div className="container flex h-16 items-center justify-between px-4 mx-auto">
         <div className="flex items-center gap-2">
           <Link href="/" className="flex items-center space-x-2">
-            <span className="text-2xl font-bold font-headline text-primary">
+            <span className="text-xl md:text-2xl font-bold font-headline text-primary">
               LarAngola <span className="text-accent">Imóveis</span>
             </span>
           </Link>
@@ -27,8 +27,11 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-4">
-          <Button asChild variant="default" className="bg-accent hover:bg-accent/90">
+          <Button asChild variant="default" className="bg-accent hover:bg-accent/90 hidden md:flex">
             <Link href="/publish">Publicar Imóvel</Link>
+          </Button>
+          <Button asChild variant="ghost" size="icon" className="md:hidden">
+            <Link href="/profile"><User className="h-5 w-5" /></Link>
           </Button>
         </div>
       </div>
