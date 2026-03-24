@@ -8,7 +8,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { MapPin, Building2, LandPlot, Banknote, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -229,14 +228,19 @@ export default function PublishPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Prazo Máximo</Label>
+                        <Label>Prazo Máximo de Parcelamento</Label>
                         <select 
                           className="w-full border rounded-md h-10 px-3 bg-background"
-                          onChange={(e) => setFormData(prev => ({ ...prev, maxDuration: Number(e.target.value) as any }))}
+                          value={formData.maxDuration}
+                          onChange={(e) => setFormData(prev => ({ ...prev, maxDuration: Number(e.target.value) }))}
                         >
+                          <option value="3">3 Meses</option>
                           <option value="6">6 Meses</option>
                           <option value="12">12 Meses (1 Ano)</option>
                           <option value="24">24 Meses (2 Anos)</option>
+                          <option value="36">36 Meses (3 Anos)</option>
+                          <option value="48">48 Meses (4 Anos)</option>
+                          <option value="60">60 Meses (5 Anos)</option>
                         </select>
                       </div>
                     </div>

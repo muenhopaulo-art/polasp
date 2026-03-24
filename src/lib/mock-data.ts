@@ -17,7 +17,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: false,
       allowInstallments: true,
       minDownPaymentPercentage: 30,
-      maxDurationMonths: 24
+      maxDurationMonths: 60 // Atualizado para 5 anos
     },
     sellerId: 's1',
     sellerName: 'António Luanda',
@@ -39,7 +39,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: false,
       allowInstallments: true,
       minDownPaymentPercentage: 50,
-      maxDurationMonths: 12
+      maxDurationMonths: 24 // Atualizado
     },
     sellerId: 's2',
     sellerName: 'Maria José',
@@ -61,7 +61,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: true,
       allowInstallments: false,
       minDownPaymentPercentage: 100,
-      maxDurationMonths: 6
+      maxDurationMonths: 3 // Mínimo
     },
     sellerId: 's3',
     sellerName: 'Carlos Bumba',

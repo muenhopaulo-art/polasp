@@ -19,7 +19,8 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const minDownPayment = (price * paymentTerms.minDownPaymentPercentage) / 100;
   
   const [downPayment, setDownPayment] = useState(minDownPayment);
-  const [months, setMonths] = useState<number>(paymentTerms.maxDurationMonths);
+  // Se o maxDurationMonths for menor que 12, inicializa com o máximo permitido, senão usa 12 como padrão se disponível
+  const [months, setMonths] = useState<number>(Math.min(12, paymentTerms.maxDurationMonths));
   const [monthlyPayment, setMonthlyPayment] = useState(0);
 
   useEffect(() => {
@@ -44,6 +45,14 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         </CardContent>
       </Card>
     );
+  }
+
+  // Opções inteligentes de parcelas baseadas no limite do imóvel
+  const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= paymentTerms.maxDurationMonths);
+  // Garante que o limite máximo está sempre incluído se não estiver nos padrões acima
+  if (!durationOptions.includes(paymentTerms.maxDurationMonths)) {
+    durationOptions.push(paymentTerms.maxDurationMonths);
+    durationOptions.sort((a, b) => a - b);
   }
 
   return (
@@ -81,9 +90,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           <RadioGroup 
             value={months.toString()} 
             onValueChange={(v) => setMonths(parseInt(v))}
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
           >
-            {[6, 12, 24].filter(m => m <= paymentTerms.maxDurationMonths).map((m) => (
+            {durationOptions.map((m) => (
               <div key={m}>
                 <RadioGroupItem
                   value={m.toString()}
@@ -92,9 +101,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 />
                 <Label
                   htmlFor={`m-${m}`}
-                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all"
+                  className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all"
                 >
-                  <span className="text-sm font-bold">{m} Meses</span>
+                  <span className="text-xs font-bold">{m >= 12 ? `${m/12}A` : `${m}M`}</span>
                 </Label>
               </div>
             ))}
@@ -102,14 +111,14 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         </div>
 
         <div className="bg-accent/5 p-4 rounded-lg border border-accent/20 space-y-2">
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between text-xs md:text-sm">
             <span>Restante a parcelar:</span>
             <span className="font-medium">{formatCurrency(price - downPayment)}</span>
           </div>
           <Separator className="bg-accent/10" />
           <div className="flex justify-between items-center pt-1">
-            <span className="text-sm font-bold">Mensalidade:</span>
-            <span className="text-xl font-bold text-accent">{formatCurrency(monthlyPayment)}</span>
+            <span className="text-xs md:text-sm font-bold">Mensalidade:</span>
+            <span className="text-lg md:text-xl font-bold text-accent">{formatCurrency(monthlyPayment)}</span>
           </div>
         </div>
 
