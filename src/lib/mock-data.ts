@@ -8,7 +8,10 @@ export const MOCK_PROPERTIES: Property[] = [
     description: 'Excelente oportunidade de investimento em uma das zonas mais nobres de Luanda. Terreno plano, pronto para construir, com documentação em dia.',
     type: 'terreno',
     location: 'Talatona, Luanda',
-    price: 15000000,
+    basePrice: 15000000,
+    finalPrice: 16500000, // 10% adicionado
+    commissionStrategy: 'add_to_buyer',
+    price: 16500000,
     sizeInSquareMeters: 600,
     images: [PlaceHolderImages[0].imageUrl],
     amenities: ['Eletricidade próxima', 'Água canalizada', 'Acesso asfáltico'],
@@ -17,7 +20,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: false,
       allowInstallments: true,
       minDownPaymentPercentage: 30,
-      maxDurationMonths: 60 // Atualizado para 5 anos
+      maxDurationMonths: 60 
     },
     sellerId: 's1',
     sellerName: 'António Luanda',
@@ -30,6 +33,9 @@ export const MOCK_PROPERTIES: Property[] = [
     description: 'Casa em fase de acabamentos, com estrutura sólida e telhado já colocado. Ideal para quem deseja personalizar o seu futuro lar.',
     type: 'casa inacabada',
     location: 'Camama, Luanda',
+    basePrice: 8500000,
+    finalPrice: 8500000, // Taxa absorvida
+    commissionStrategy: 'absorb_by_seller',
     price: 8500000,
     sizeInSquareMeters: 450,
     images: [PlaceHolderImages[3].imageUrl],
@@ -39,7 +45,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: false,
       allowInstallments: true,
       minDownPaymentPercentage: 50,
-      maxDurationMonths: 24 // Atualizado
+      maxDurationMonths: 24 
     },
     sellerId: 's2',
     sellerName: 'Maria José',
@@ -52,7 +58,10 @@ export const MOCK_PROPERTIES: Property[] = [
     description: 'Terreno de esquina em área de grande crescimento. Perfeito para fins residenciais ou comerciais de pequeno porte.',
     type: 'terreno',
     location: 'Benfica, Luanda',
-    price: 5200000,
+    basePrice: 5200000,
+    finalPrice: 5720000, // 10% adicionado
+    commissionStrategy: 'add_to_buyer',
+    price: 5720000,
     sizeInSquareMeters: 300,
     images: [PlaceHolderImages[2].imageUrl],
     amenities: ['Zona habitada', 'Transporte público próximo'],
@@ -61,7 +70,7 @@ export const MOCK_PROPERTIES: Property[] = [
       fullPaymentOnly: true,
       allowInstallments: false,
       minDownPaymentPercentage: 100,
-      maxDurationMonths: 3 // Mínimo
+      maxDurationMonths: 3 
     },
     sellerId: 's3',
     sellerName: 'Carlos Bumba',

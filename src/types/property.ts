@@ -4,8 +4,10 @@ export interface PaymentTerms {
   fullPaymentOnly: boolean;
   allowInstallments: boolean;
   minDownPaymentPercentage: number;
-  maxDurationMonths: number; // Alterado para aceitar qualquer número de meses (ex: 3 a 60)
+  maxDurationMonths: number;
 }
+
+export type CommissionStrategy = 'add_to_buyer' | 'absorb_by_seller';
 
 export interface Property {
   id: string;
@@ -13,7 +15,10 @@ export interface Property {
   description: string;
   type: PropertyType;
   location: string;
-  price: number;
+  basePrice: number; // Preço definido pelo vendedor
+  finalPrice: number; // Preço que o comprador vê (com ou sem taxa adicionada)
+  commissionStrategy: CommissionStrategy;
+  price: number; // Mantido por compatibilidade, será igual ao finalPrice
   sizeInSquareMeters: number;
   images: string[];
   amenities: string[];
