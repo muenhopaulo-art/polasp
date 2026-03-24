@@ -12,8 +12,8 @@ import {z} from 'genkit';
 
 const GeneratePropertyDescriptionInputSchema = z.object({
   propertyType: z
-    .enum(['terreno', 'casa inacabada'])
-    .describe('O tipo de propriedade (terreno ou casa inacabada).'),
+    .enum(['terreno', 'casa inacabada', 'casa acabada'])
+    .describe('O tipo de propriedade (terreno, casa inacabada ou casa acabada).'),
   location: z
     .string()
     .describe('A localização da propriedade, por exemplo, "Luanda" ou "Talatona".'),
@@ -27,7 +27,7 @@ const GeneratePropertyDescriptionInputSchema = z.object({
     .describe('Uma lista de comodidades ou características da propriedade (opcional).'),
   currentCondition: z
     .string()
-    .describe('A condição atual da propriedade, por exemplo, "apenas estrutura" ou "com telhado e paredes".'),
+    .describe('A condição atual da propriedade, por exemplo, "pronta a morar", "apenas estrutura" ou "com telhado".'),
   paymentOptions: z
     .string()
     .describe('As opções de pagamento disponíveis, por exemplo, "pagamento à vista" ou "parcelamento flexível".'),
@@ -77,7 +77,7 @@ Pontos de Venda Únicos:
 {{#each uniqueSellingPoints}}- {{{this}}}
 {{/each}}{{/if}}
 
-Sua descrição deve ser envolvente, detalhada e otimizada para o mercado imobiliário angolano. Destaque o potencial do {{{propertyType}}} e os benefícios de sua localização e características.`,
+Sua descrição deve ser envolvente, detalhada e otimizada para o mercado imobiliário angolano. Destaque o potencial do {{{propertyType}}} e os benefícios de sua localização e características. Se for uma "casa acabada", enfatize o conforto e a prontidão para morar imediatamente.`,
 });
 
 const generatePropertyDescriptionFlow = ai.defineFlow(

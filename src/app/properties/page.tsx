@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -65,6 +64,7 @@ export default function PropertiesPage() {
                     <SelectItem value="todos">Todos os tipos</SelectItem>
                     <SelectItem value="terreno">Terrenos</SelectItem>
                     <SelectItem value="casa inacabada">Casas Inacabadas</SelectItem>
+                    <SelectItem value="casa acabada">Casas Acabadas</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

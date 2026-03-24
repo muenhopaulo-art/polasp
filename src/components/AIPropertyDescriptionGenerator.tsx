@@ -8,7 +8,7 @@ import { toast } from '@/hooks/use-toast';
 
 interface AIPropertyDescriptionGeneratorProps {
   formData: {
-    propertyType: 'terreno' | 'casa inacabada';
+    propertyType: 'terreno' | 'casa inacabada' | 'casa acabada';
     location: string;
     sizeInSquareMeters: number;
     currentCondition: string;

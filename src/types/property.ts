@@ -1,4 +1,4 @@
-export type PropertyType = 'terreno' | 'casa inacabada';
+export type PropertyType = 'terreno' | 'casa inacabada' | 'casa acabada';
 
 export interface PaymentTerms {
   fullPaymentOnly: boolean;

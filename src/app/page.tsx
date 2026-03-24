@@ -2,7 +2,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { MOCK_PROPERTIES } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
-import { Search, MapPin, Building2, LandPlot, ArrowRight } from 'lucide-react';
+import { Search, MapPin, Building2, LandPlot, ArrowRight, Home as HomeIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -27,7 +27,7 @@ export default function Home() {
               Seu Futuro Lar em <span className="text-accent">Angola</span> Começa Aqui
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground font-body px-4">
-              Encontre terrenos exclusivos e casas inacabadas com planos de pagamento parcelado.
+              Encontre terrenos exclusivos e casas prontas ou inacabadas com planos de pagamento parcelado.
             </p>
           </div>
 
@@ -44,8 +44,9 @@ export default function Home() {
               <Building2 className="text-accent h-5 w-5 shrink-0" />
               <select className="w-full bg-transparent border-none focus:ring-0 outline-none h-10 md:h-12 text-base md:text-lg appearance-none">
                 <option>Tipo de Imóvel</option>
-                <option>Terreno</option>
-                <option>Casa Inacabada</option>
+                <option value="terreno">Terreno</option>
+                <option value="casa inacabada">Casa Inacabada</option>
+                <option value="casa acabada">Casa Acabada</option>
               </select>
             </div>
             <Button className="h-12 md:h-14 px-8 bg-primary hover:bg-primary/90 rounded-xl text-lg font-bold gap-2 w-full md:w-auto">
@@ -57,14 +58,14 @@ export default function Home() {
 
       {/* Categories */}
       <section className="py-12 md:py-20 container px-4 mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8">
           <Link href="/properties?type=terreno" className="group relative h-48 md:h-64 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg md:shadow-xl">
             <img src="https://picsum.photos/seed/land/800/400" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Terrenos" />
             <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors" />
             <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 text-white">
               <LandPlot className="h-8 w-8 md:h-10 md:w-10 mb-2 text-accent" />
               <h2 className="text-2xl md:text-3xl font-bold font-headline">Terrenos</h2>
-              <p className="text-sm md:text-base opacity-90">Lotes prontos para construir seu sonho.</p>
+              <p className="text-sm md:text-base opacity-90">Lotes prontos para construir.</p>
             </div>
           </Link>
           <Link href="/properties?type=casa+inacabada" className="group relative h-48 md:h-64 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg md:shadow-xl">
@@ -72,8 +73,17 @@ export default function Home() {
             <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors" />
             <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 text-white">
               <Building2 className="h-8 w-8 md:h-10 md:w-10 mb-2 text-accent" />
-              <h2 className="text-2xl md:text-3xl font-bold font-headline">Casas Inacabadas</h2>
-              <p className="text-sm md:text-base opacity-90">Continue a construção do seu jeito.</p>
+              <h2 className="text-2xl md:text-3xl font-bold font-headline">Inacabadas</h2>
+              <p className="text-sm md:text-base opacity-90">Continue do seu jeito.</p>
+            </div>
+          </Link>
+          <Link href="/properties?type=casa+acabada" className="group relative h-48 md:h-64 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg md:shadow-xl">
+            <img src="https://picsum.photos/seed/finishedhouse/800/400" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Casas Acabadas" />
+            <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors" />
+            <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 text-white">
+              <HomeIcon className="h-8 w-8 md:h-10 md:w-10 mb-2 text-accent" />
+              <h2 className="text-2xl md:text-3xl font-bold font-headline">Casas Prontas</h2>
+              <p className="text-sm md:text-base opacity-90">Mude-se hoje mesmo.</p>
             </div>
           </Link>
         </div>
@@ -106,14 +116,14 @@ export default function Home() {
           <div className="col-span-1 md:col-span-2 space-y-6">
             <h2 className="text-3xl font-bold font-headline">LarAngola Imóveis</h2>
             <p className="text-primary-foreground/80 max-w-md">
-              A maior plataforma especializada na aquisição de propriedades em Angola. Facilitamos a compra do seu terreno através de tecnologia e confiança.
+              A maior plataforma especializada na aquisição de propriedades em Angola. Facilitamos a compra através de tecnologia e confiança.
             </p>
           </div>
           <div>
             <h3 className="text-xl font-bold font-headline mb-4">Links Rápidos</h3>
             <ul className="space-y-2 text-primary-foreground/80">
               <li><Link href="/properties" className="hover:text-white transition-colors">Buscar Imóveis</Link></li>
-              <li><Link href="/publish" className="hover:text-white transition-colors">Publicar Terreno</Link></li>
+              <li><Link href="/publish" className="hover:text-white transition-colors">Publicar Imóvel</Link></li>
               <li><Link href="/simulador" className="hover:text-white transition-colors">Simular Parcelas</Link></li>
             </ul>
           </div>
