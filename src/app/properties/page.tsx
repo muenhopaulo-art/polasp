@@ -3,10 +3,9 @@
 import { useState, useMemo } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertyCard } from '@/components/properties/PropertyCard';
-import { MOCK_PROPERTIES } from '@/lib/mock-data';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, SlidersHorizontal, MapPin } from 'lucide-react';
+import { Search, SlidersHorizontal, MapPin, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { 
   Select,
@@ -15,22 +14,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Property } from '@/types/property';
 
 export default function PropertiesPage() {
   const searchParams = useSearchParams();
+  const db = useFirestore();
   const initialType = searchParams.get('type') || 'todos';
   
   const [searchTerm, setSearchTerm] = useState('');
   const [propertyType, setPropertyType] = useState(initialType);
 
+  const propertiesQuery = useMemoFirebase(() => {
+    let q = collection(db, 'properties');
+    if (propertyType !== 'todos') {
+      return query(q, where('type', '==', propertyType), where('isPublished', '==', true));
+    }
+    return query(q, where('isPublished', '==', true));
+  }, [db, propertyType]);
+
+  const { data: properties, isLoading } = useCollection<Property>(propertiesQuery);
+
   const filteredProperties = useMemo(() => {
-    return MOCK_PROPERTIES.filter(prop => {
+    if (!properties) return [];
+    return properties.filter(prop => {
       const matchesSearch = prop.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
                            prop.location.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesType = propertyType === 'todos' || prop.type === propertyType;
-      return matchesSearch && matchesType;
+      return matchesSearch;
     });
-  }, [searchTerm, propertyType]);
+  }, [searchTerm, properties]);
 
   return (
     <div className="min-h-screen bg-muted/20 pb-20">
@@ -40,7 +53,7 @@ export default function PropertiesPage() {
         <div className="flex flex-col gap-6">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold font-headline text-primary">Buscar Imóveis</h1>
-            <p className="text-muted-foreground text-sm">Encontre o lugar ideal para construir sua história.</p>
+            <p className="text-muted-foreground text-sm">Encontre o lugar ideal para construir sua história em Angola.</p>
           </div>
 
           <div className="bg-card p-4 rounded-2xl shadow-sm border space-y-4">
@@ -74,24 +87,31 @@ export default function PropertiesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProperties.length > 0 ? (
-              filteredProperties.map(prop => (
-                <PropertyCard key={prop.id} property={prop} />
-              ))
-            ) : (
-              <div className="col-span-full py-20 text-center space-y-4">
-                <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mx-auto">
-                  <MapPin className="h-10 w-10 text-muted-foreground" />
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4">
+              <Loader2 className="h-10 w-10 text-primary animate-spin" />
+              <p className="text-muted-foreground animate-pulse">Carregando imóveis disponíveis...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredProperties.length > 0 ? (
+                filteredProperties.map(prop => (
+                  <PropertyCard key={prop.id} property={prop} />
+                ))
+              ) : (
+                <div className="col-span-full py-20 text-center space-y-4">
+                  <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mx-auto">
+                    <MapPin className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-bold">Nenhum imóvel encontrado</h3>
+                  <p className="text-muted-foreground">Tente ajustar seus filtros ou termos de pesquisa.</p>
+                  <Button variant="link" onClick={() => {setSearchTerm(''); setPropertyType('todos');}}>
+                    Limpar todos os filtros
+                  </Button>
                 </div>
-                <h3 className="text-xl font-bold">Nenhum imóvel encontrado</h3>
-                <p className="text-muted-foreground">Tente ajustar seus filtros ou termos de pesquisa.</p>
-                <Button variant="link" onClick={() => {setSearchTerm(''); setPropertyType('todos');}}>
-                  Limpar todos os filtros
-                </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </main>
     </div>

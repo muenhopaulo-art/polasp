@@ -10,14 +10,20 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home } from 'lucide-react';
+import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
 
 const APP_FEE_PERCENTAGE = 10;
 
 export default function PublishPage() {
   const router = useRouter();
+  const db = useFirestore();
+  const { user } = useUser();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -29,7 +35,7 @@ export default function PublishPage() {
     size: '',
     currentCondition: '',
     paymentOptions: 'parcelado',
-    minDownPayment: 30, // Porcentagem
+    minDownPayment: 30,
     maxDuration: 12,
     amenities: [] as string[],
     usp: [] as string[]
@@ -64,13 +70,56 @@ export default function PublishPage() {
     }).format(val);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      toast({
+        title: "Acesso Negado",
+        description: "Você precisa estar logado para publicar um imóvel.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    
+    const propertyData = {
+      title: formData.title,
+      description: formData.description,
+      type: formData.propertyType,
+      location: formData.location,
+      basePrice: basePrice,
+      finalPrice: priceCalculations.finalPrice,
+      commissionStrategy: formData.commissionStrategy,
+      price: priceCalculations.finalPrice, // Compatibilidade
+      sizeInSquareMeters: Number(formData.size),
+      currentCondition: formData.currentCondition,
+      isPublished: true,
+      sellerId: user.uid,
+      sellerName: user.displayName || 'Vendedor LarAngola',
+      sellerPhone: user.phoneNumber || 'N/A',
+      allowNegotiation: formData.allowNegotiation,
+      paymentTerms: {
+        fullPaymentOnly: formData.paymentOptions === 'vista',
+        allowInstallments: formData.paymentOptions === 'parcelado',
+        minDownPaymentPercentage: formData.minDownPayment,
+        maxDurationMonths: formData.maxDuration
+      },
+      images: ["https://picsum.photos/seed/" + Math.random() + "/800/600"],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    addDocumentNonBlocking(collection(db, 'properties'), propertyData);
+
     toast({
-      title: "Anúncio publicado!",
+      title: "Anúncio Publicado!",
       description: "Seu imóvel agora está visível para milhares de compradores.",
     });
-    router.push('/');
+    
+    setTimeout(() => {
+      router.push('/properties');
+    }, 1500);
   };
 
   const handleAIUpdate = (desc: string) => {
@@ -89,7 +138,7 @@ export default function PublishPage() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-bold font-headline text-primary">Publicar Novo Imóvel</h1>
-            <p className="text-muted-foreground">O vendedor é quem dita as regras do negócio.</p>
+            <p className="text-muted-foreground">Transparência total na venda do seu patrimônio.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -131,13 +180,13 @@ export default function PublishPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="title">Título do Anúncio</Label>
-                    <Input id="title" placeholder="Ex: Casa Pronta a Morar no Talatona" required className="h-11" onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))} />
+                    <Input id="title" placeholder="Ex: Terreno 20x30 no Zango 0" required className="h-11" value={formData.title} onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="location">Localização</Label>
                     <div className="relative">
                       <MapPin className="absolute left-3 top-3 h-4 w-4 text-accent" />
-                      <Input id="location" className="pl-10 h-11" placeholder="Ex: Talatona, Luanda" required onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))} />
+                      <Input id="location" className="pl-10 h-11" placeholder="Ex: Luanda, Talatona" required value={formData.location} onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))} />
                     </div>
                   </div>
                 </div>
@@ -145,28 +194,27 @@ export default function PublishPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="size">Tamanho (m²)</Label>
-                    <Input id="size" type="number" placeholder="0" required className="h-11" onChange={(e) => setFormData(prev => ({ ...prev, size: e.target.value }))} />
+                    <Input id="size" type="number" placeholder="0" required className="h-11" value={formData.size} onChange={(e) => setFormData(prev => ({ ...prev, size: e.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="condition">Condição Atual</Label>
-                    <Input id="condition" placeholder="Ex: Pronta a morar, Nova, Usada" required className="h-11" onChange={(e) => setFormData(prev => ({ ...prev, currentCondition: e.target.value }))} />
+                    <Input id="condition" placeholder="Ex: Vedado, Pronto a Construir" required className="h-11" value={formData.currentCondition} onChange={(e) => setFormData(prev => ({ ...prev, currentCondition: e.target.value }))} />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Estratégia de Preço */}
             <Card className="border-primary/20 shadow-lg overflow-hidden border-2">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
-                  Preço e Estratégia
+                  Preço e Estratégia de Venda
                 </CardTitle>
-                <CardDescription>Defina o valor e como a taxa do app será aplicada.</CardDescription>
+                <CardDescription>A taxa de 10% ajuda a manter a plataforma segura.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="space-y-4">
-                  <Label htmlFor="price" className="text-base font-bold">Valor do Imóvel (Preço Base)</Label>
+                  <Label htmlFor="price" className="text-base font-bold">Quanto você quer pelo imóvel?</Label>
                   <div className="relative">
                     <span className="absolute left-4 top-3.5 font-bold text-muted-foreground">AOA</span>
                     <Input id="price" type="number" className="pl-16 h-14 text-xl font-bold bg-muted/20 border-none shadow-inner" placeholder="0" required value={formData.price} onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))} />
@@ -180,34 +228,20 @@ export default function PublishPage() {
                       <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">O Comprador</span>
-                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">A taxa é somada ao seu preço. Você recebe o valor integral.</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">O preço final será {formatCurrency(priceCalculations.finalPrice)}.</p>
                       </div>
-                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary pointer-events-none" />}
+                      {formData.commissionStrategy === 'add_to_buyer' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-primary" />}
                     </Label>
 
                     <Label htmlFor="absorb_by_seller" className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'absorb_by_seller' ? 'border-accent bg-accent/5' : 'border-muted bg-white hover:border-accent/30'}`}>
                       <RadioGroupItem value="absorb_by_seller" id="absorb_by_seller" className="mt-1" />
                       <div className="space-y-1">
                         <span className="font-bold text-base block">Eu (Vendedor)</span>
-                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">A taxa é descontada do seu valor. Preço final mais atrativo.</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-normal">Você receberá {formatCurrency(priceCalculations.sellerReceives)} limpos.</p>
                       </div>
-                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent pointer-events-none" />}
+                      {formData.commissionStrategy === 'absorb_by_seller' && <CheckCircle2 className="absolute top-3 right-3 h-5 w-5 text-accent" />}
                     </Label>
                   </RadioGroup>
-                </div>
-
-                <div className="bg-muted/30 p-6 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-4">
-                  <h4 className="font-bold text-xs uppercase tracking-widest text-muted-foreground text-center">Resumo Financeiro</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-1">
-                      <span className="text-[10px] text-muted-foreground uppercase font-bold">Preço no Anúncio</span>
-                      <p className="text-xl font-black text-primary">{formatCurrency(priceCalculations.finalPrice)}</p>
-                    </div>
-                    <div className="bg-green-50 p-4 rounded-2xl border border-green-200 shadow-sm space-y-1">
-                      <span className="text-[10px] text-green-600 uppercase font-bold">Você Receberá</span>
-                      <p className="text-xl font-black text-green-600">{formatCurrency(priceCalculations.sellerReceives)}</p>
-                    </div>
-                  </div>
                 </div>
 
                 <div className="flex items-center justify-between p-6 bg-accent/5 rounded-2xl border border-accent/20">
@@ -216,33 +250,32 @@ export default function PublishPage() {
                       <MessageCircle className="h-4 w-4 text-accent" />
                       Permitir Negociação
                     </Label>
-                    <p className="text-xs text-muted-foreground">Aceita receber contrapropostas dos clientes?</p>
+                    <p className="text-xs text-muted-foreground">Habilitar botão de contraproposta para clientes?</p>
                   </div>
                   <Switch checked={formData.allowNegotiation} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, allowNegotiation: checked }))} />
                 </div>
               </CardContent>
             </Card>
 
-            {/* Pagamento */}
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
-                  Pagamento e Entrada (Mínimo obrigatório)
+                  Condições de Parcelamento
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-5">
-                    <Label className="font-bold text-sm uppercase text-muted-foreground">Forma de Pagamento</Label>
+                    <Label className="font-bold text-sm uppercase text-muted-foreground">Forma de Recebimento</Label>
                     <RadioGroup value={formData.paymentOptions} onValueChange={(v) => setFormData(prev => ({ ...prev, paymentOptions: v }))} className="space-y-3">
-                      <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 transition-colors cursor-pointer">
+                      <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 cursor-pointer">
                         <RadioGroupItem value="vista" id="pay-vista" />
-                        <Label htmlFor="pay-vista" className="cursor-pointer font-medium">Pagamento Total À Vista</Label>
+                        <Label htmlFor="pay-vista" className="cursor-pointer font-medium">Apenas à Vista</Label>
                       </div>
                       <div className="flex items-center space-x-3 p-3 rounded-xl border border-primary/20 bg-primary/5 cursor-pointer">
                         <RadioGroupItem value="parcelado" id="pay-parcelado" />
-                        <Label htmlFor="pay-parcelado" className="cursor-pointer font-bold text-primary">Aceitar Parcelamento</Label>
+                        <Label htmlFor="pay-parcelado" className="cursor-pointer font-bold text-primary">Aceito Parcelas</Label>
                       </div>
                     </RadioGroup>
                   </div>
@@ -250,12 +283,8 @@ export default function PublishPage() {
                   {formData.paymentOptions === 'parcelado' && (
                     <div className="space-y-6 p-6 bg-primary/5 rounded-2xl border border-primary/10">
                       <div className="space-y-2">
-                        <div className="flex justify-between items-end mb-1">
-                          <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima (%)</Label>
-                          <span className="text-xs font-bold text-primary">{formatCurrency(priceCalculations.minEntryValue)}</span>
-                        </div>
+                        <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima (%)</Label>
                         <Input type="number" value={formData.minDownPayment} min={10} max={90} className="h-11 font-bold" onChange={(e) => setFormData(prev => ({ ...prev, minDownPayment: Number(e.target.value) }))} />
-                        <p className="text-[10px] text-muted-foreground italic">O cliente não poderá simular entrada menor que {formData.minDownPayment}%.</p>
                       </div>
                       <div className="space-y-2">
                         <Label className="font-bold text-xs uppercase text-primary">Prazo Máximo (Meses)</Label>
@@ -264,9 +293,8 @@ export default function PublishPage() {
                           <option value="6">6 Meses</option>
                           <option value="12">12 Meses</option>
                           <option value="24">24 Meses</option>
-                          <option value="36">36 Meses</option>
-                          <option value="48">48 Meses</option>
-                          <option value="60">60 Meses (5 Anos)</option>
+                          <option value="36">3 Anos</option>
+                          <option value="60">5 Anos</option>
                         </select>
                       </div>
                     </div>
@@ -275,13 +303,12 @@ export default function PublishPage() {
               </CardContent>
             </Card>
 
-            {/* IA */}
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-accent/5 border-b">
                 <CardTitle className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-lg md:text-xl text-accent">
                     <Sparkles className="h-5 w-5" />
-                    Descrição com IA
+                    Descrição Inteligente
                   </div>
                   <AIPropertyDescriptionGenerator 
                     formData={{
@@ -298,13 +325,15 @@ export default function PublishPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-8">
-                <Textarea className="min-h-[200px] bg-muted/10" placeholder="A IA vai preencher aqui, ou escreva você mesmo..." value={formData.description} onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} />
+                <Textarea className="min-h-[150px] bg-muted/10" placeholder="A IA ajudará a descrever os detalhes do imóvel..." value={formData.description} onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} />
               </CardContent>
             </Card>
 
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-4">
               <Button variant="ghost" size="lg" className="h-14 rounded-2xl font-bold" onClick={() => router.back()}>Cancelar</Button>
-              <Button type="submit" size="lg" className="h-14 bg-primary hover:bg-primary/90 px-12 rounded-2xl font-black text-lg">Publicar Imóvel</Button>
+              <Button type="submit" size="lg" disabled={isSubmitting} className="h-14 bg-primary hover:bg-primary/90 px-12 rounded-2xl font-black text-lg">
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Publicar Imóvel"}
+              </Button>
             </div>
           </form>
         </div>
