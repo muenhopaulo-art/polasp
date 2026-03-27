@@ -1,12 +1,29 @@
+"use client";
+
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, User } from 'lucide-react';
+import { PlusCircle, Search, User, ChevronLeft } from 'lucide-react';
 
 export function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHomePage = pathname === '/';
+
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between px-4 mx-auto">
         <div className="flex items-center gap-2">
+          {!isHomePage && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => router.back()}
+              className="md:hidden -ml-2 h-10 w-10 rounded-full"
+            >
+              <ChevronLeft className="h-6 w-6 text-primary" />
+            </Button>
+          )}
           <Link href="/" className="flex items-center space-x-2">
             <span className="text-xl md:text-2xl font-bold font-headline text-primary">
               LarAngola <span className="text-accent">Imóveis</span>
