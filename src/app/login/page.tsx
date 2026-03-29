@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -35,17 +34,19 @@ export default function LoginPage() {
     const handleAuthError = (e: any) => {
       setIsLoading(false);
       const errorCode = e.detail?.code;
-      let message = "Ocorreu um erro ao entrar. Tente novamente.";
+      let message = "Ocorreu um erro ao processar o seu acesso. Por favor, tente novamente.";
       
       if (errorCode === 'auth/invalid-credential' || errorCode === 'auth/wrong-password' || errorCode === 'auth/user-not-found') {
-        message = "Email ou palavra-passe incorretos.";
+        message = "Conta não encontrada ou palavra-passe incorreta. Por favor, verifique os seus dados ou crie uma nova conta se ainda não é membro.";
       } else if (errorCode === 'auth/invalid-email') {
-        message = "O formato do email é inválido.";
+        message = "O formato do email introduzido não é válido.";
+      } else if (errorCode === 'auth/too-many-requests') {
+        message = "Muitas tentativas falhadas. A sua conta foi temporariamente bloqueada. Tente mais tarde ou recupere a sua senha.";
       }
       
       setError(message);
       toast({
-        title: "Erro de Acesso",
+        title: "Falha na Autenticação",
         description: message,
         variant: "destructive",
       });
@@ -62,10 +63,10 @@ export default function LoginPage() {
     
     initiateEmailSignIn(auth, email, password);
     
-    // Safety timeout to stop loading if no event is received
+    // Safety timeout to stop loading if no event is received within 10 seconds
     setTimeout(() => {
-      if (isLoading) setIsLoading(false);
-    }, 8000);
+      setIsLoading(false);
+    }, 10000);
   };
 
   return (
@@ -77,35 +78,40 @@ export default function LoginPage() {
             <CardHeader className="bg-primary text-white text-center py-8">
               <LogIn className="h-12 w-12 mx-auto mb-4 opacity-80" />
               <CardTitle className="text-3xl font-headline font-bold">Bem-vindo de volta</CardTitle>
-              <CardDescription className="text-primary-foreground/80">Aceda à sua conta LarAngola</CardDescription>
+              <CardDescription className="text-primary-foreground/80">Aceda à sua conta LarAngola Imóveis</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-10 space-y-6">
               {error && (
-                <Alert variant="destructive" className="rounded-xl border-destructive/20 bg-destructive/5">
+                <Alert variant="destructive" className="rounded-xl border-destructive/20 bg-destructive/5 animate-in fade-in slide-in-from-top-2">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Erro</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertTitle className="font-bold">Aviso de Acesso</AlertTitle>
+                  <AlertDescription className="text-xs leading-relaxed">
+                    {error}
+                  </AlertDescription>
                 </Alert>
               )}
               
               <form onSubmit={handleLogin} className="space-y-6">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email de Acesso</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="seuemail@exemplo.com" 
+                      placeholder="exemplo@dominio.ao" 
                       required 
-                      className="pl-10 h-12"
+                      className="pl-10 h-12 rounded-xl"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Palavra-passe</Label>
+                  <div className="flex justify-between items-center">
+                    <Label htmlFor="password">Palavra-passe</Label>
+                    <Link href="#" className="text-xs text-primary hover:underline">Esqueceu a senha?</Link>
+                  </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input 
@@ -113,22 +119,26 @@ export default function LoginPage() {
                       type="password" 
                       placeholder="••••••••" 
                       required 
-                      className="pl-10 h-12"
+                      className="pl-10 h-12 rounded-xl"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full h-12 font-bold text-lg rounded-xl" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Entrar"}
+                <Button type="submit" className="w-full h-12 font-bold text-lg rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95" disabled={isLoading}>
+                  {isLoading ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-5 w-5 animate-spin" /> Verificando...
+                    </span>
+                  ) : "Entrar na Conta"}
                 </Button>
               </form>
             </CardContent>
             <CardFooter className="p-8 pt-0 text-center flex flex-col gap-4">
               <div className="text-sm text-muted-foreground">
-                Não tem uma conta?{" "}
+                Ainda não tem uma conta?{" "}
                 <Link href="/register" className="text-primary font-bold hover:underline">
-                  Registe-se aqui
+                  Registe-se agora
                 </Link>
               </div>
             </CardFooter>
