@@ -1,18 +1,23 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, PlusCircle, User } from 'lucide-react';
+import { Home, Search, PlusCircle, User, LogIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { user } = useUser();
 
   const navItems = [
     { label: 'Início', href: '/', icon: Home },
     { label: 'Buscar', href: '/properties', icon: Search },
     { label: 'Vender', href: '/publish', icon: PlusCircle },
-    { label: 'Conta', href: '/profile', icon: User },
+    user 
+      ? { label: 'Conta', href: '/profile', icon: User }
+      : { label: 'Entrar', href: '/login', icon: LogIn },
   ];
 
   return (

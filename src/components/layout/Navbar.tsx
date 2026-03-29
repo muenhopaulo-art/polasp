@@ -1,12 +1,15 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, User } from 'lucide-react';
+import { PlusCircle, Search, User, LogIn } from 'lucide-react';
+import { useUser } from '@/firebase';
 
 export function Navbar() {
   const pathname = usePathname();
+  const { user } = useUser();
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -26,18 +29,31 @@ export function Navbar() {
           <Link href="/publish" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
             <PlusCircle className="h-4 w-4" /> Vender
           </Link>
-          <Link href="/profile" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-            <User className="h-4 w-4" /> Minha Conta
-          </Link>
+          {user ? (
+            <Link href="/profile" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+              <User className="h-4 w-4" /> Minha Conta
+            </Link>
+          ) : (
+            <Link href="/login" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+              <LogIn className="h-4 w-4" /> Entrar
+            </Link>
+          )}
         </div>
 
         <div className="flex items-center gap-4">
           <Button asChild variant="default" className="bg-accent hover:bg-accent/90 hidden md:flex">
             <Link href="/publish">Publicar Imóvel</Link>
           </Button>
-          <Button asChild variant="ghost" size="icon" className="md:hidden">
-            <Link href="/profile"><User className="h-5 w-5" /></Link>
-          </Button>
+          {!user && (
+            <Button asChild variant="ghost" size="icon" className="md:hidden">
+              <Link href="/login"><LogIn className="h-5 w-5" /></Link>
+            </Button>
+          )}
+          {user && (
+            <Button asChild variant="ghost" size="icon" className="md:hidden">
+              <Link href="/profile"><User className="h-5 w-5" /></Link>
+            </Button>
+          )}
         </div>
       </div>
     </nav>

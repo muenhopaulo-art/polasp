@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -9,20 +10,27 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Send } from 'lucide-react';
+import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Send, AlertCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 interface PropertySimulatorProps {
   property: Property;
 }
 
 export function PropertySimulator({ property }: PropertySimulatorProps) {
+  const router = useRouter();
+  const { user } = useUser();
+  const db = useFirestore();
+  
   const { paymentTerms, price, allowNegotiation } = property;
-  const minDownPayment = (price * paymentTerms.minDownPaymentPercentage) / 100;
+  const minDownPaymentValue = (price * paymentTerms.minDownPaymentPercentage) / 100;
   
   const [view, setView] = useState<'simulate' | 'negotiate'>('simulate');
-  const [downPayment, setDownPayment] = useState(minDownPayment);
+  const [downPayment, setDownPayment] = useState(minDownPaymentValue);
   const [months, setMonths] = useState<number>(Math.min(12, paymentTerms.maxDurationMonths));
   const [monthlyPayment, setMonthlyPayment] = useState(0);
   const [counterProposal, setCounterProposal] = useState<string>('');
@@ -43,18 +51,51 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestProposal = () => {
+    if (!user) {
+      toast({
+        title: "Identificação Necessária",
+        description: "Por favor, entre na sua conta para enviar uma proposta oficial.",
+        variant: "destructive",
+      });
+      router.push('/login');
+      return;
+    }
+
     setIsSubmitting(true);
+    
+    const inquiryData = {
+      compradorId: user.uid,
+      vendedorId: property.sellerId,
+      imovelId: property.id,
+      mensagem: `Simulação de compra: Entrada de ${formatCurrency(downPayment)} e ${months} parcelas de ${formatCurrency(monthlyPayment)}.`,
+      dataCriacao: new Date().toISOString(),
+      status: 'Novo',
+      tipo: 'Simulação'
+    };
+
+    addDocumentNonBlocking(collection(db, 'inqueritos'), inquiryData);
+
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
       toast({
         title: "Proposta Enviada!",
-        description: "O vendedor receberá seus dados e entrará em contato em breve.",
+        description: "O vendedor recebeu sua simulação e entrará em contato.",
       });
-    }, 2000);
+    }, 1500);
   };
 
   const handleSendCounterProposal = () => {
+    if (!user) {
+      toast({
+        title: "Identificação Necessária",
+        description: "Por favor, entre na sua conta para enviar uma contraproposta.",
+        variant: "destructive",
+      });
+      router.push('/login');
+      return;
+    }
+
     if (!counterProposal || isNaN(Number(counterProposal))) {
       toast({
         title: "Valor Inválido",
@@ -65,14 +106,27 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     }
     
     setIsSubmitting(true);
+
+    const inquiryData = {
+      compradorId: user.uid,
+      vendedorId: property.sellerId,
+      imovelId: property.id,
+      mensagem: `Contraproposta sugerida: ${formatCurrency(Number(counterProposal))}.`,
+      dataCriacao: new Date().toISOString(),
+      status: 'Novo',
+      tipo: 'Contraproposta'
+    };
+
+    addDocumentNonBlocking(collection(db, 'inqueritos'), inquiryData);
+
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
       toast({
         title: "Contraproposta Enviada!",
-        description: `Sua sugestão de ${formatCurrency(Number(counterProposal))} foi enviada ao vendedor.`,
+        description: `Sua sugestão de ${formatCurrency(Number(counterProposal))} foi encaminhada.`,
       });
-    }, 2000);
+    }, 1500);
   };
 
   if (!paymentTerms.allowInstallments && !allowNegotiation) {
@@ -82,9 +136,11 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           <Banknote className="h-10 w-10 mx-auto text-muted-foreground" />
           <div className="space-y-1">
             <p className="font-bold text-primary">Preço Fixo à Vista</p>
-            <p className="text-xs text-muted-foreground">Este imóvel não aceita parcelamento ou negociações no momento.</p>
+            <p className="text-xs text-muted-foreground">Este imóvel não aceita parcelamento ou negociações.</p>
           </div>
-          <Button className="w-full bg-primary font-bold">Tenho Interesse</Button>
+          <Button className="w-full bg-primary font-bold" onClick={() => user ? handleRequestProposal() : router.push('/login')}>
+            Tenho Interesse
+          </Button>
         </CardContent>
       </Card>
     );
@@ -99,10 +155,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           </div>
           <h3 className="text-xl font-bold text-green-700">Enviado com Sucesso!</h3>
           <p className="text-sm text-green-600 leading-relaxed">
-            {view === 'simulate' 
-              ? `Sua simulação de ${formatCurrency(monthlyPayment)}/mês foi registrada.`
-              : `Sua contraproposta de ${formatCurrency(Number(counterProposal))} foi encaminhada.`
-            }
+            Sua solicitação foi registrada. O vendedor entrará em contacto através do seu perfil.
           </p>
           <Button 
             variant="outline" 
@@ -112,7 +165,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               setView('simulate');
             }}
           >
-            Voltar ao Início
+            Fazer outra simulação
           </Button>
         </CardContent>
       </Card>
@@ -120,7 +173,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   }
 
   const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= paymentTerms.maxDurationMonths);
-  if (!durationOptions.includes(paymentTerms.maxDurationMonths) && paymentTerms.allowInstallments) {
+  if (paymentTerms.allowInstallments && !durationOptions.includes(paymentTerms.maxDurationMonths)) {
     durationOptions.push(paymentTerms.maxDurationMonths);
     durationOptions.sort((a, b) => a - b);
   }
@@ -152,7 +205,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         </div>
         <CardDescription>
           {view === 'simulate' 
-            ? "O vendedor permite parcelamento nas condições abaixo."
+            ? "Simule parcelas livremente abaixo."
             : "Sugira um valor diferente para este imóvel."
           }
         </CardDescription>
@@ -170,13 +223,13 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                   </div>
                   <Slider
                     value={[downPayment]}
-                    min={minDownPayment}
+                    min={minDownPaymentValue}
                     max={price * 0.9}
                     step={100000}
                     onValueChange={(vals) => setDownPayment(vals[0])}
                     className="py-4"
                   />
-                  <p className="text-[10px] text-muted-foreground text-center italic">Mínimo obrigatório de {paymentTerms.minDownPaymentPercentage}% ({formatCurrency(minDownPayment)}) definido pelo vendedor.</p>
+                  <p className="text-[10px] text-muted-foreground text-center italic">Mínimo de {paymentTerms.minDownPaymentPercentage}% definido pelo vendedor.</p>
                 </div>
 
                 <Separator />
@@ -203,12 +256,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 </div>
 
                 <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 space-y-2">
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Restante a parcelar:</span>
-                    <span className="font-medium text-foreground">{formatCurrency(price - downPayment)}</span>
-                  </div>
-                  <Separator className="bg-primary/10" />
-                  <div className="flex justify-between items-center pt-1">
+                  <div className="flex justify-between items-center">
                     <span className="text-sm font-bold">Mensalidade:</span>
                     <div className="text-right">
                       <span className="text-xl font-black text-primary block">{formatCurrency(monthlyPayment)}</span>
@@ -216,6 +264,13 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                     </div>
                   </div>
                 </div>
+
+                {!user && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-amber-800 text-xs">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <p>Você pode simular, mas precisará entrar na conta para enviar a proposta.</p>
+                  </div>
+                )}
 
                 <Button 
                   className="w-full bg-primary hover:bg-primary/90 gap-2 h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20"
@@ -231,7 +286,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                   <Banknote className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-sm font-medium">Este vendedor aceita apenas pagamento integral à vista.</p>
                 </div>
-                <Button className="w-full bg-primary h-14 rounded-2xl font-black text-lg">Tenho Interesse</Button>
+                <Button className="w-full bg-primary h-14 rounded-2xl font-black text-lg" onClick={() => user ? handleRequestProposal() : router.push('/login')}>
+                  Tenho Interesse
+                </Button>
               </div>
             )}
 
@@ -265,9 +322,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                   onChange={(e) => setCounterProposal(e.target.value)}
                 />
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                O vendedor definirá se aceita ou não sua sugestão de valor.
-              </p>
             </div>
 
             <div className="space-y-3">
