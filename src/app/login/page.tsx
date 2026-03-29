@@ -1,37 +1,71 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LogIn, Mail, Lock, Loader2 } from 'lucide-react';
+import { LogIn, Mail, Lock, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
 import { toast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
+  const { user } = useUser();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // If already logged in, redirect
+  useEffect(() => {
+    if (user) {
+      router.push('/');
+    }
+  }, [user, router]);
+
+  // Listen for auth errors emitted from the non-blocking service
+  useEffect(() => {
+    const handleAuthError = (e: any) => {
+      setIsLoading(false);
+      const errorCode = e.detail?.code;
+      let message = "Ocorreu um erro ao entrar. Tente novamente.";
+      
+      if (errorCode === 'auth/invalid-credential' || errorCode === 'auth/wrong-password' || errorCode === 'auth/user-not-found') {
+        message = "Email ou palavra-passe incorretos.";
+      } else if (errorCode === 'auth/invalid-email') {
+        message = "O formato do email é inválido.";
+      }
+      
+      setError(message);
+      toast({
+        title: "Erro de Acesso",
+        description: message,
+        variant: "destructive",
+      });
+    };
+
+    window.addEventListener('firebase-auth-error', handleAuthError);
+    return () => window.removeEventListener('firebase-auth-error', handleAuthError);
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError(null);
     
     initiateEmailSignIn(auth, email, password);
     
-    // We listen to the result via a temporary effect or just wait a bit
-    // In a real app, we'd use onAuthStateChanged which is already in the Provider
+    // Safety timeout to stop loading if no event is received
     setTimeout(() => {
-      setIsLoading(false);
-      router.push('/');
-    }, 2000);
+      if (isLoading) setIsLoading(false);
+    }, 8000);
   };
 
   return (
@@ -45,7 +79,15 @@ export default function LoginPage() {
               <CardTitle className="text-3xl font-headline font-bold">Bem-vindo de volta</CardTitle>
               <CardDescription className="text-primary-foreground/80">Aceda à sua conta LarAngola</CardDescription>
             </CardHeader>
-            <CardContent className="p-8 pt-10">
+            <CardContent className="p-8 pt-10 space-y-6">
+              {error && (
+                <Alert variant="destructive" className="rounded-xl border-destructive/20 bg-destructive/5">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Erro</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              
               <form onSubmit={handleLogin} className="space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
