@@ -6,12 +6,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LogIn, Mail, Lock, Loader2, AlertCircle } from 'lucide-react';
+import { LogIn, Mail, Lock, Loader2, AlertCircle, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser, initiateEmailSignIn, initiatePasswordReset } from '@/firebase';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,112 +29,153 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResetLoading, setIsResetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // If already logged in, redirect
   useEffect(() => {
     if (user) {
       router.push('/');
     }
   }, [user, router]);
 
-  // Listen for auth errors emitted from the non-blocking service
   useEffect(() => {
     const handleAuthError = (e: any) => {
       setIsLoading(false);
+      setIsResetLoading(false);
       const errorCode = e.detail?.code;
-      let message = "Ocorreu um erro ao processar o seu acesso. Por favor, tente novamente.";
+      let message = "Ocorreu um erro. Por favor, tente novamente.";
       
       if (errorCode === 'auth/invalid-credential' || errorCode === 'auth/wrong-password' || errorCode === 'auth/user-not-found') {
-        message = "Conta não encontrada ou palavra-passe incorreta. Por favor, verifique os seus dados ou crie uma nova conta se ainda não é membro.";
-      } else if (errorCode === 'auth/invalid-email') {
-        message = "O formato do email introduzido não é válido.";
+        message = "Email ou palavra-passe incorretos. Por favor, verifique os seus dados.";
       } else if (errorCode === 'auth/too-many-requests') {
-        message = "Muitas tentativas falhadas. A sua conta foi temporariamente bloqueada. Tente mais tarde ou recupere a sua senha.";
+        message = "Demasiadas tentativas. Tente novamente mais tarde.";
       }
       
       setError(message);
       toast({
-        title: "Falha na Autenticação",
+        title: "Erro de Acesso",
         description: message,
         variant: "destructive",
       });
     };
 
+    const handleAuthSuccess = (e: any) => {
+      setIsResetLoading(false);
+      toast({
+        title: "Sucesso",
+        description: e.detail?.message || "Operação realizada com sucesso!",
+      });
+    };
+
     window.addEventListener('firebase-auth-error', handleAuthError);
-    return () => window.removeEventListener('firebase-auth-error', handleAuthError);
+    window.addEventListener('firebase-auth-success', handleAuthSuccess);
+    return () => {
+      window.removeEventListener('firebase-auth-error', handleAuthError);
+      window.removeEventListener('firebase-auth-success', handleAuthSuccess);
+    };
   }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-    
     initiateEmailSignIn(auth, email, password);
-    
-    // Safety timeout to stop loading if no event is received within 10 seconds
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 10000);
+  };
+
+  const handleResetPassword = () => {
+    if (!resetEmail) return;
+    setIsResetLoading(true);
+    initiatePasswordReset(auth, resetEmail);
   };
 
   return (
     <div className="min-h-screen bg-muted/30">
       <Navbar />
-      <main className="container px-4 mx-auto pt-20">
+      <main className="container px-4 mx-auto pt-12 md:pt-20">
         <div className="max-w-md mx-auto">
-          <Card className="border-none shadow-xl rounded-3xl overflow-hidden">
-            <CardHeader className="bg-primary text-white text-center py-8">
-              <LogIn className="h-12 w-12 mx-auto mb-4 opacity-80" />
+          <Card className="border-none shadow-2xl rounded-[2rem] overflow-hidden">
+            <CardHeader className="bg-primary text-white text-center py-10">
+              <div className="bg-white/20 h-16 w-16 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                <LogIn className="h-8 w-8 text-white" />
+              </div>
               <CardTitle className="text-3xl font-headline font-bold">Bem-vindo de volta</CardTitle>
-              <CardDescription className="text-primary-foreground/80">Aceda à sua conta LarAngola Imóveis</CardDescription>
+              <CardDescription className="text-primary-foreground/90 mt-2">Aceda à sua conta LarAngola Imóveis</CardDescription>
             </CardHeader>
-            <CardContent className="p-8 pt-10 space-y-6">
+            <CardContent className="p-8 pt-10 space-y-6 bg-white">
               {error && (
-                <Alert variant="destructive" className="rounded-xl border-destructive/20 bg-destructive/5 animate-in fade-in slide-in-from-top-2">
+                <Alert variant="destructive" className="rounded-2xl border-destructive/10 bg-destructive/5">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertTitle className="font-bold">Aviso de Acesso</AlertTitle>
-                  <AlertDescription className="text-xs leading-relaxed">
+                  <AlertTitle className="font-bold">Aviso</AlertTitle>
+                  <AlertDescription className="text-xs">
                     {error}
                   </AlertDescription>
                 </Alert>
               )}
               
-              <form onSubmit={handleLogin} className="space-y-6">
+              <form onSubmit={handleLogin} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email de Acesso</Label>
+                  <Label htmlFor="email" className="font-bold text-muted-foreground ml-1">Email de Acesso</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
                     <Input 
                       id="email" 
                       type="email" 
                       placeholder="exemplo@dominio.ao" 
                       required 
-                      className="pl-10 h-12 rounded-xl"
+                      className="pl-12 h-14 rounded-2xl bg-muted/20 border-none focus-visible:ring-primary shadow-inner"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <Label htmlFor="password">Palavra-passe</Label>
-                    <Link href="#" className="text-xs text-primary hover:underline">Esqueceu a senha?</Link>
+                  <div className="flex justify-between items-center px-1">
+                    <Label htmlFor="password" title="Palavra-passe" className="font-bold text-muted-foreground">Palavra-passe</Label>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button type="button" className="text-xs text-primary font-bold hover:underline">Esqueceu a senha?</button>
+                      </DialogTrigger>
+                      <DialogContent className="rounded-3xl max-w-[90vw] md:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2">
+                            <KeyRound className="h-5 w-5 text-primary" /> Recuperar Acesso
+                          </DialogTitle>
+                          <DialogDescription>
+                            Introduza o seu e-mail para receber um link de redefinição de palavra-passe.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                          <Input 
+                            placeholder="seuemail@exemplo.com" 
+                            type="email" 
+                            className="h-12 rounded-xl"
+                            value={resetEmail}
+                            onChange={(e) => setResetEmail(e.target.value)}
+                          />
+                        </div>
+                        <DialogFooter>
+                          <Button onClick={handleResetPassword} disabled={isResetLoading} className="w-full rounded-xl h-12">
+                            {isResetLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar Link de Recuperação"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
                     <Input 
                       id="password" 
                       type="password" 
                       placeholder="••••••••" 
                       required 
-                      className="pl-10 h-12 rounded-xl"
+                      className="pl-12 h-14 rounded-2xl bg-muted/20 border-none focus-visible:ring-primary shadow-inner"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full h-12 font-bold text-lg rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95" disabled={isLoading}>
+                <Button type="submit" className="w-full h-14 font-black text-lg rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-95" disabled={isLoading}>
                   {isLoading ? (
                     <span className="flex items-center gap-2">
                       <Loader2 className="h-5 w-5 animate-spin" /> Verificando...
@@ -134,8 +184,8 @@ export default function LoginPage() {
                 </Button>
               </form>
             </CardContent>
-            <CardFooter className="p-8 pt-0 text-center flex flex-col gap-4">
-              <div className="text-sm text-muted-foreground">
+            <CardFooter className="p-8 pt-0 text-center bg-white flex flex-col gap-4">
+              <div className="text-sm text-muted-foreground font-medium">
                 Ainda não tem uma conta?{" "}
                 <Link href="/register" className="text-primary font-bold hover:underline">
                   Registe-se agora

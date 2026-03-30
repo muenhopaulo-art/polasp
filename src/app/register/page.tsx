@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -30,19 +29,18 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Escuta erros de autenticação disparados pelo serviço non-blocking
   useEffect(() => {
     const handleAuthError = (e: any) => {
       setIsLoading(false);
       const errorCode = e.detail?.code;
-      let message = "Ocorreu um erro ao criar a sua conta. Por favor, tente novamente.";
+      let message = "Erro ao criar conta. Tente novamente.";
       
       if (errorCode === 'auth/email-already-in-use') {
-        message = "Este endereço de email já está associado a uma conta existente.";
+        message = "Este email já está registado.";
       } else if (errorCode === 'auth/invalid-email') {
-        message = "O formato do email introduzido não é válido.";
+        message = "Email inválido.";
       } else if (errorCode === 'auth/weak-password') {
-        message = "A palavra-passe é muito fraca. Por favor, use pelo menos 6 caracteres.";
+        message = "A palavra-passe deve ter pelo menos 6 caracteres.";
       }
       
       setError(message);
@@ -64,7 +62,6 @@ export default function RegisterPage() {
     
     initiateEmailSignUp(auth, formData.email, formData.password);
     
-    // Escuta a mudança de estado para criar o perfil no Firestore após o sucesso no Auth
     const unsubscribe = auth.onAuthStateChanged((user) => {
       if (user) {
         const userProfile = {
@@ -80,14 +77,13 @@ export default function RegisterPage() {
         setIsLoading(false);
         unsubscribe();
         toast({
-          title: "Conta criada com sucesso!",
-          description: "Bem-vindo à família LarAngola Imóveis.",
+          title: "Bem-vindo!",
+          description: "Conta criada com sucesso.",
         });
         router.push('/');
       }
     });
 
-    // Timeout de segurança
     setTimeout(() => {
       if (isLoading) setIsLoading(false);
     }, 15000);
@@ -98,15 +94,17 @@ export default function RegisterPage() {
       <Navbar />
       <main className="container px-4 mx-auto pt-10">
         <div className="max-w-md mx-auto">
-          <Card className="border-none shadow-xl rounded-3xl overflow-hidden">
-            <CardHeader className="bg-accent text-white text-center py-8">
-              <UserPlus className="h-12 w-12 mx-auto mb-4 opacity-80" />
+          <Card className="border-none shadow-2xl rounded-[2rem] overflow-hidden">
+            <CardHeader className="bg-accent text-white text-center py-10">
+              <div className="bg-white/20 h-16 w-16 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                <UserPlus className="h-8 w-8 text-white" />
+              </div>
               <CardTitle className="text-3xl font-headline font-bold">Criar Conta</CardTitle>
-              <CardDescription className="text-white/80">Comece a sua jornada imobiliária hoje</CardDescription>
+              <CardDescription className="text-white/90 mt-2">Comece a sua jornada imobiliária hoje</CardDescription>
             </CardHeader>
-            <CardContent className="p-8 pt-10 space-y-6">
+            <CardContent className="p-8 pt-10 space-y-5 bg-white">
               {error && (
-                <Alert variant="destructive" className="rounded-xl border-destructive/20 bg-destructive/5">
+                <Alert variant="destructive" className="rounded-2xl border-destructive/10 bg-destructive/5">
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle className="font-bold">Aviso</AlertTitle>
                   <AlertDescription className="text-xs">
@@ -116,79 +114,81 @@ export default function RegisterPage() {
               )}
 
               <form onSubmit={handleRegister} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="nome">Nome Completo</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="nome" className="font-bold text-muted-foreground ml-1">Nome Completo</Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
                     <Input 
                       id="nome" 
                       placeholder="Ex: João Domingos" 
                       required 
-                      className="pl-10 h-11 rounded-xl"
+                      className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
                       value={formData.nome}
                       onChange={(e) => setFormData(prev => ({ ...prev, nome: e.target.value }))}
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pais">País</Label>
-                  <div className="relative">
-                    <Globe className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                      id="pais" 
-                      placeholder="Ex: Angola" 
-                      required 
-                      className="pl-10 h-11 rounded-xl"
-                      value={formData.pais}
-                      onChange={(e) => setFormData(prev => ({ ...prev, pais: e.target.value }))}
-                    />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="pais" className="font-bold text-muted-foreground ml-1">País</Label>
+                    <div className="relative">
+                      <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
+                      <Input 
+                        id="pais" 
+                        placeholder="Angola" 
+                        required 
+                        className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
+                        value={formData.pais}
+                        onChange={(e) => setFormData(prev => ({ ...prev, pais: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="phone" className="font-bold text-muted-foreground ml-1">Telefone</Label>
+                    <div className="relative">
+                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
+                      <Input 
+                        id="phone" 
+                        placeholder="923..." 
+                        required 
+                        className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
+                        value={formData.numeroTelefone}
+                        onChange={(e) => setFormData(prev => ({ ...prev, numeroTelefone: e.target.value }))}
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Número de Telefone</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="email" className="font-bold text-muted-foreground ml-1">Email</Label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                      id="phone" 
-                      placeholder="Ex: +244 923 000 000" 
-                      required 
-                      className="pl-10 h-11 rounded-xl"
-                      value={formData.numeroTelefone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, numeroTelefone: e.target.value }))}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email de Acesso</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="seuemail@exemplo.com" 
+                      placeholder="seu@email.ao" 
                       required 
-                      className="pl-10 h-11 rounded-xl"
+                      className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
                       value={formData.email}
                       onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Palavra-passe</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="password" title="Palavra-passe" className="font-bold text-muted-foreground ml-1">Palavra-passe</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
                     <Input 
                       id="password" 
                       type="password" 
-                      placeholder="Mínimo 6 caracteres" 
+                      placeholder="Mín. 6 caracteres" 
                       required 
-                      className="pl-10 h-11 rounded-xl"
+                      className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
                       value={formData.password}
                       onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full h-12 font-bold text-lg rounded-xl bg-accent hover:bg-accent/90 shadow-lg shadow-accent/20 transition-all active:scale-95" disabled={isLoading}>
+                <Button type="submit" className="w-full h-14 font-black text-lg rounded-2xl bg-accent hover:bg-accent/90 shadow-xl shadow-accent/20 transition-all active:scale-95 mt-2" disabled={isLoading}>
                   {isLoading ? (
                     <span className="flex items-center gap-2">
                       <Loader2 className="h-5 w-5 animate-spin" /> Criando conta...
@@ -197,8 +197,8 @@ export default function RegisterPage() {
                 </Button>
               </form>
             </CardContent>
-            <CardFooter className="p-8 pt-0 text-center">
-              <div className="text-sm text-muted-foreground w-full">
+            <CardFooter className="p-8 pt-0 text-center bg-white">
+              <div className="text-sm text-muted-foreground font-medium w-full">
                 Já tem uma conta?{" "}
                 <Link href="/login" className="text-accent font-bold hover:underline">
                   Entrar agora
