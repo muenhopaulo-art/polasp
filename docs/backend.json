@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Stores profile information for users of the LarAngola Imóveis app, whether they are buying or selling properties. Authentication details are handled by an external system.",
+      "description": "Stores profile information for users of the LarAngola Imóveis app.",
       "properties": {
         "id": {
           "type": "string",
@@ -40,142 +40,83 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Imovel",
       "type": "object",
-      "description": "Represents a property (land or unfinished house) available for sale on the LarAngola Imóveis platform.",
+      "description": "Represents a property available for sale.",
       "properties": {
         "id": {
+          "type": "string"
+        },
+        "sellerId": {
           "type": "string",
-          "description": "Unique identifier for the Imovel entity."
+          "description": "Reference to the UserProfile of the seller."
         },
-        "vendedorId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the seller. (Relationship: UserProfile 1:N Imovel)"
+        "title": {
+          "type": "string"
         },
-        "titulo": {
-          "type": "string",
-          "description": "Catchy title for the property listing."
+        "description": {
+          "type": "string"
         },
-        "descricao": {
-          "type": "string",
-          "description": "Detailed description of the property."
+        "type": {
+          "type": "string"
         },
-        "tipo": {
-          "type": "string",
-          "description": "The type of property (e.g., \"Terreno\", \"Casa Inacabada\")."
+        "currentCondition": {
+          "type": "string"
         },
-        "condicao": {
-          "type": "string",
-          "description": "Current condition of the property (e.g., \"Em construção\", \"Necessita de renovação\", \"Pronto para construir\")."
+        "price": {
+          "type": "number"
         },
-        "precoBase": {
-          "type": "number",
-          "description": "The base asking price for the property in the local currency."
+        "location": {
+          "type": "string"
         },
-        "localizacaoEndereco": {
-          "type": "string",
-          "description": "Street address or general location description of the property."
-        },
-        "localizacaoLatitude": {
-          "type": "number",
-          "description": "Latitude coordinate of the property for mapping."
-        },
-        "localizacaoLongitude": {
-          "type": "number",
-          "description": "Longitude coordinate of the property for mapping."
-        },
-        "fotosUris": {
+        "images": {
           "type": "array",
-          "description": "Array of URIs pointing to images of the property.",
           "items": {
             "type": "string"
           }
         },
-        "aceitaPagamentoAVista": {
-          "type": "boolean",
-          "description": "Indicates if the seller accepts 100% upfront payment."
-        },
-        "aceitaParcelamento": {
-          "type": "boolean",
-          "description": "Indicates if the seller accepts payment in installments."
-        },
-        "percentagemMinimaEntrada": {
-          "type": "number",
-          "description": "The minimum required down payment percentage if parcelamento is accepted (e.g., 20 for 20%)."
-        },
-        "duracaoMaximaParcelamentoMeses": {
-          "type": "number",
-          "description": "The maximum duration for installment payments in months (e.g., 6, 12, 24). Values must be positive integers."
-        },
-        "dataPublicacao": {
+        "createdAt": {
           "type": "string",
-          "description": "The timestamp when the property was published.",
           "format": "date-time"
-        },
-        "dataAtualizacao": {
-          "type": "string",
-          "description": "The timestamp when the property was last updated.",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "description": "Current status of the listing (e.g., \"Ativo\", \"Vendido\", \"Pendente\", \"Rascunho\")."
         }
       },
       "required": [
-        "id",
-        "vendedorId",
-        "titulo",
-        "descricao",
-        "tipo",
-        "condicao",
-        "precoBase",
-        "localizacaoEndereco",
-        "fotosUris",
-        "aceitaPagamentoAVista",
-        "aceitaParcelamento",
-        "percentagemMinimaEntrada",
-        "duracaoMaximaParcelamentoMeses",
-        "dataPublicacao",
-        "status"
+        "sellerId",
+        "title",
+        "description",
+        "type",
+        "price",
+        "location"
       ]
     },
     "Inquerito": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Inquerito",
       "type": "object",
-      "description": "Represents an inquiry made by a potential buyer about a specific property listed by a seller.",
+      "description": "Represents an inquiry made by a potential buyer.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the Inquerito entity."
+          "type": "string"
         },
         "compradorId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the buyer who made the inquiry. (Relationship: UserProfile 1:N Inquerito)"
+          "type": "string"
         },
         "vendedorId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the seller of the property. (Relationship: UserProfile 1:N Inquerito, related to Imovel.vendedorId)"
+          "type": "string"
         },
         "imovelId": {
-          "type": "string",
-          "description": "Reference to the Imovel entity that the inquiry is about. (Relationship: Imovel 1:N Inquerito)"
+          "type": "string"
         },
         "mensagem": {
-          "type": "string",
-          "description": "The text message of the inquiry from the buyer to the seller."
+          "type": "string"
         },
         "dataCriacao": {
           "type": "string",
-          "description": "The timestamp when the inquiry was created.",
           "format": "date-time"
         },
         "status": {
-          "type": "string",
-          "description": "Current status of the inquiry (e.g., \"Novo\", \"Lido\", \"Respondido\", \"Fechado\")."
+          "type": "string"
         }
       },
       "required": [
-        "id",
         "compradorId",
         "vendedorId",
         "imovelId",
@@ -200,13 +141,7 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profile information, uniquely identified by the user's Firebase Authentication UID. This is private data accessible only by the owning user. The 'id' field in the document MUST match the '{userId}' in the path.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique Firebase Authentication UID of the user."
-            }
-          ]
+          "description": "User profile data."
         }
       },
       {
@@ -216,33 +151,7 @@
           "schema": {
             "$ref": "#/backend/entities/Imovel"
           },
-          "description": "Contains properties that are publicly visible (status 'Ativo' or 'Vendido'). All documents in this collection share the security posture of being publicly readable. Write access is restricted to the 'vendedorId' specified in the document. Includes denormalized 'vendedorId' for authorization independence.",
-          "params": [
-            {
-              "name": "imovelId",
-              "description": "The unique identifier for the property listing."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/user_profiles/{userId}/draft_imoveis/{imovelId}",
-        "definition": {
-          "entityName": "Imovel",
-          "schema": {
-            "$ref": "#/backend/entities/Imovel"
-          },
-          "description": "Contains property listings that are in 'Rascunho' (draft) or 'Pendente' status, visible only to the seller. Documents in this subcollection have private access, restricted to the user identified by '{userId}'. The 'vendedorId' in the document MUST match the '{userId}' in the path. Includes denormalized 'vendedorId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique Firebase Authentication UID of the seller."
-            },
-            {
-              "name": "imovelId",
-              "description": "The unique identifier for the property listing."
-            }
-          ]
+          "description": "Public property listings."
         }
       },
       {
@@ -252,16 +161,9 @@
           "schema": {
             "$ref": "#/backend/entities/Inquerito"
           },
-          "description": "Stores inquiries made by potential buyers to sellers. Access is restricted to either the 'compradorId' or the 'vendedorId' present in the document. Both 'compradorId' and 'vendedorId' are denormalized for authorization independence, eliminating the need for `get()` operations in security rules.",
-          "params": [
-            {
-              "name": "inqueritoId",
-              "description": "The unique identifier for the inquiry."
-            }
-          ]
+          "description": "Inquiries between buyers and sellers."
         }
       }
-    ],
-    "reasoning": "The proposed Firestore structure prioritizes Authorization Independence, Structural Segregation, and consistent Access Modeling to ensure a secure, scalable, and debuggable system. \n\n**Authorization Independence (CRITICAL):**\nTo avoid complex and fragile security rules involving `get()` calls, all authorization-relevant fields are denormalized directly into the documents where access is determined. For example, `Imovel` documents explicitly include `vendedorId`, and `Inquerito` documents include both `compradorId` and `vendedorId`. This allows security rules to evaluate access using only `request.auth.uid` and the data within the `request.resource.data` (for writes) or `resource.data` (for reads), making rules atomic and independent of other document states. This is fundamental for enabling robust transactions and batch operations.\n\n**Structural Segregation (Homogeneous Security Posture):**\nProperties (`Imovel`) are divided into two distinct collections based on their security posture: `/public_imoveis` and `/user_profiles/{userId}/draft_imoveis`. This separation directly addresses the mandate that \"all documents in a collection MUST share the same security requirements.\" Publicly viewable properties (status 'Ativo' or 'Vendido') reside in `/public_imoveis` and are readable by all users (anonymous or authenticated). Private properties (status 'Rascunho' or 'Pendente') are stored in a subcollection under the owner's profile (`/user_profiles/{userId}/draft_imoveis`), ensuring only the owner can access them. This approach simplifies security rules significantly by moving complexity from rule logic to the data structure itself.\n\n**Queryable Access Patterns (QAPs):**\nBy implementing Structural Segregation and denormalizing authorization fields, the structure inherently supports efficient and secure `list` operations.\n*   **Public Listings:** All users can query `/public_imoveis` without any filtering needed for public visibility, as all documents in this collection are intended to be public. This satisfies the requirement for unauthenticated users to 'simular compra de terrenos'.\n*   **Private Listings (Seller):** Sellers can query `/user_profiles/{userId}/draft_imoveis` using `request.auth.uid` matching `{userId}` in the path, allowing them to list their private drafts securely.\n*   **Inquiries:** The `/inqueritos` collection allows buyers to query for `where('compradorId', '==', request.auth.uid)` and sellers to query for `where('vendedorId', '==', request.auth.uid)`. Both `compradorId` and `vendedorId` are indexed fields, enabling secure and performant list operations for relevant inquiries without requiring complex `get()` calls in rules.\n\n**Access Modeling:**\n*   **Private Data:** `UserProfile` data follows the path-based ownership model (`/user_profiles/{userId}`), making access explicitly tied to the authenticated user's UID.\n*   **Collaborative Data:** `Inquerito` (inquiries) use a root collection (`/inqueritos/{inqueritoId}`) with denormalized `compradorId` and `vendedorId` for secure, multi-party access control without `get()` calls.\n\nThis design ensures that security rules are straightforward, explicit, and easy to debug, avoiding common pitfalls associated with hierarchical authorization dependencies and heterogeneous collection security requirements."
+    ]
   }
 }

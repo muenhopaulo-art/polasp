@@ -6,102 +6,55 @@ service cloud.firestore {
      * LarAngola Imóveis Security Rules
      * 
      * Core Philosophy:
-     * This ruleset enforces a strict user-ownership and collaborator model. Public access is granted 
-     * for browsing listings to support guest simulations, but all transaction-related data (Inquiries) 
-     * and profile management require verified authentication.
-     * 
-     * Data Structure:
-     * - /user_profiles/{userId}: Private user profiles and draft listings.
-     * - /public_imoveis/{imovelId}: Top-level collection for active/sold properties.
-     * - /inqueritos/{inqueritoId}: Shared documents for buyer-seller communication.
-     * 
-     * Key Security Decisions:
-     * - Authorization Independence: Critical IDs (vendedorId, compradorId) are denormalized onto 
-     *   documents to ensure all security checks are performant and do not require extra 'get()' calls.
-     * - Structural Segregation: Active listings are kept in a public root collection, while 
-     *   drafts are nested under the user's profile to prevent accidental exposure and simplify rules.
-     * - Relational Integrity: On creation of user-scoped data, the rules enforce that internal 
-     *   ID fields match the authenticated user's UID and the document path.
+     * This ruleset enforces a strict user-ownership and collaborator model. 
+     * Properties use 'sellerId' to identify the owner.
+     * Inquiries use 'compradorId' and 'vendedorId'.
      */
 
     // --- Helper Functions ---
 
-    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user's UID matches the provided userId (Path-based ownership). */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the authenticated user's UID matches a specific field in the document data. */
     function isDocumentOwner(ownerId) {
       return isSignedIn() && request.auth.uid == ownerId;
     }
 
-    /** @description Combines existence check with field-based ownership for updates and deletes. */
     function isValidExistingOwner(ownerId) {
       return resource != null && isDocumentOwner(ownerId);
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for user profiles. Users can only manage their own profile data.
-     * @path /user_profiles/{userId}
-     * @allow (create) if auth.uid == 'user123' and request.resource.data.id == 'user123'
-     * @deny (get) if auth.uid != 'user123'
-     * @principle Restricts access to a user's own data tree and validates path consistency.
-     */
     match /user_profiles/{userId} {
       allow get, list: if isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(userId);
 
-      /**
-       * @description Private subcollection for draft property listings. Accessible only by the seller.
-       * @path /user_profiles/{userId}/draft_imoveis/{imovelId}
-       * @allow (create) if auth.uid == 'user123' and request.resource.data.vendedorId == 'user123'
-       * @deny (list) if auth.uid != 'user123'
-       * @principle Uses structural segregation to keep private data isolated under user-specific paths.
-       */
       match /draft_imoveis/{imovelId} {
         allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.vendedorId == userId;
-        allow update: if isOwner(userId) && request.resource.data.vendedorId == resource.data.vendedorId;
+        allow create: if isOwner(userId) && request.resource.data.sellerId == userId;
+        allow update: if isOwner(userId) && request.resource.data.sellerId == resource.data.sellerId;
         allow delete: if isOwner(userId);
       }
     }
 
-    /**
-     * @description Public properties for sale. Readable by everyone, writable only by the verified seller.
-     * @path /public_imoveis/{imovelId}
-     * @allow (get) if true (Anonymous browsing)
-     * @allow (create) if auth.uid == request.resource.data.vendedorId
-     * @deny (update) if auth.uid != resource.data.vendedorId
-     * @principle Public read with owner-only writes using denormalized 'vendedorId'.
-     */
     match /public_imoveis/{imovelId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && isDocumentOwner(request.resource.data.vendedorId);
-      allow update: if isValidExistingOwner(resource.data.vendedorId) && request.resource.data.vendedorId == resource.data.vendedorId;
-      allow delete: if isValidExistingOwner(resource.data.vendedorId);
+      allow create: if isSignedIn() && isDocumentOwner(request.resource.data.sellerId);
+      allow update: if isValidExistingOwner(resource.data.sellerId) && request.resource.data.sellerId == resource.data.sellerId;
+      allow delete: if isValidExistingOwner(resource.data.sellerId);
     }
 
-    /**
-     * @description Inquiries between buyers and sellers. Access limited to the two parties involved.
-     * @path /inqueritos/{inqueritoId}
-     * @allow (get) if auth.uid == resource.data.compradorId or auth.uid == resource.data.vendedorId
-     * @allow (create) if auth.uid == request.resource.data.compradorId
-     * @deny (delete) if auth.uid is not linked to the inquiry
-     * @principle Shared access pattern using denormalized UIDs for authorization without 'get()' calls.
-     */
     match /inqueritos/{inqueritoId} {
       allow get: if isSignedIn() && (isDocumentOwner(resource.data.compradorId) || isDocumentOwner(resource.data.vendedorId));
-      allow list: if isSignedIn(); // Queries must filter by compradorId or vendedorId to succeed.
+      allow list: if isSignedIn(); 
       allow create: if isSignedIn() && isDocumentOwner(request.resource.data.compradorId);
       allow update: if (isValidExistingOwner(resource.data.compradorId) || isValidExistingOwner(resource.data.vendedorId)) && request.resource.data.compradorId == resource.data.compradorId && request.resource.data.vendedorId == resource.data.vendedorId;
       allow delete: if isValidExistingOwner(resource.data.compradorId) || isValidExistingOwner(resource.data.vendedorId);
