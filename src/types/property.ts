@@ -3,7 +3,7 @@ export type PropertyType = 'terreno' | 'casa inacabada' | 'casa acabada';
 export interface PaymentTerms {
   fullPaymentOnly: boolean;
   allowInstallments: boolean;
-  minDownPaymentPercentage: number;
+  minDownPaymentValue: number; // Alterado de porcentagem para valor fixo
   maxDurationMonths: number;
 }
 

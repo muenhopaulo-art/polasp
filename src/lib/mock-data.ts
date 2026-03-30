@@ -19,7 +19,7 @@ export const MOCK_PROPERTIES: Property[] = [
     paymentTerms: {
       fullPaymentOnly: false,
       allowInstallments: true,
-      minDownPaymentPercentage: 30,
+      minDownPaymentValue: 5000000,
       maxDurationMonths: 60 
     },
     allowNegotiation: true,
@@ -45,7 +45,7 @@ export const MOCK_PROPERTIES: Property[] = [
     paymentTerms: {
       fullPaymentOnly: false,
       allowInstallments: true,
-      minDownPaymentPercentage: 50,
+      minDownPaymentValue: 4000000,
       maxDurationMonths: 24 
     },
     allowNegotiation: false,
@@ -71,7 +71,7 @@ export const MOCK_PROPERTIES: Property[] = [
     paymentTerms: {
       fullPaymentOnly: true,
       allowInstallments: false,
-      minDownPaymentPercentage: 100,
+      minDownPaymentValue: 5720000,
       maxDurationMonths: 3 
     },
     allowNegotiation: true,

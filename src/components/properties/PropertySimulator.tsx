@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -14,7 +13,7 @@ import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCirc
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 interface PropertySimulatorProps {
@@ -27,7 +26,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const db = useFirestore();
   
   const { paymentTerms, price, allowNegotiation } = property;
-  const minDownPaymentValue = (price * paymentTerms.minDownPaymentPercentage) / 100;
+  const minDownPaymentValue = paymentTerms.minDownPaymentValue;
   
   const [view, setView] = useState<'simulate' | 'negotiate'>('simulate');
   const [downPayment, setDownPayment] = useState(minDownPaymentValue);
@@ -229,7 +228,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                     onValueChange={(vals) => setDownPayment(vals[0])}
                     className="py-4"
                   />
-                  <p className="text-[10px] text-muted-foreground text-center italic">Mínimo de {paymentTerms.minDownPaymentPercentage}% definido pelo vendedor.</p>
+                  <p className="text-[10px] text-muted-foreground text-center italic">Entrada mínima de {formatCurrency(minDownPaymentValue)} definida pelo vendedor.</p>
                 </div>
 
                 <Separator />

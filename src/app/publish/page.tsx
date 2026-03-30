@@ -14,7 +14,7 @@ import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageC
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 
 const APP_FEE_PERCENTAGE = 10;
 
@@ -35,7 +35,7 @@ export default function PublishPage() {
     size: '',
     currentCondition: '',
     paymentOptions: 'parcelado',
-    minDownPayment: 30,
+    minDownPaymentValue: '', // Agora é um valor fixo
     maxDuration: 12,
     amenities: [] as string[],
     usp: [] as string[]
@@ -50,17 +50,15 @@ export default function PublishPage() {
       return {
         finalPrice,
         sellerReceives: basePrice,
-        minEntryValue: (finalPrice * formData.minDownPayment) / 100,
       };
     } else {
       const finalPrice = basePrice;
       return {
         finalPrice,
         sellerReceives: basePrice - commissionValue,
-        minEntryValue: (finalPrice * formData.minDownPayment) / 100,
       };
     }
-  }, [basePrice, formData.commissionStrategy, commissionValue, formData.minDownPayment]);
+  }, [basePrice, formData.commissionStrategy, commissionValue]);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -81,6 +79,16 @@ export default function PublishPage() {
       return;
     }
 
+    const minEntry = Number(formData.minDownPaymentValue);
+    if (formData.paymentOptions === 'parcelado' && (minEntry <= 0 || minEntry >= priceCalculations.finalPrice)) {
+      toast({
+        title: "Valor de Entrada Inválido",
+        description: "O valor da entrada deve ser maior que zero e menor que o preço total.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     
     const propertyData = {
@@ -91,7 +99,7 @@ export default function PublishPage() {
       basePrice: basePrice,
       finalPrice: priceCalculations.finalPrice,
       commissionStrategy: formData.commissionStrategy,
-      price: priceCalculations.finalPrice, // Compatibilidade
+      price: priceCalculations.finalPrice,
       sizeInSquareMeters: Number(formData.size),
       currentCondition: formData.currentCondition,
       isPublished: true,
@@ -102,7 +110,7 @@ export default function PublishPage() {
       paymentTerms: {
         fullPaymentOnly: formData.paymentOptions === 'vista',
         allowInstallments: formData.paymentOptions === 'parcelado',
-        minDownPaymentPercentage: formData.minDownPayment,
+        minDownPaymentValue: Number(formData.minDownPaymentValue) || priceCalculations.finalPrice,
         maxDurationMonths: formData.maxDuration
       },
       images: ["https://picsum.photos/seed/" + Math.random() + "/800/600"],
@@ -110,7 +118,7 @@ export default function PublishPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    addDocumentNonBlocking(collection(db, 'properties'), propertyData);
+    addDocumentNonBlocking(collection(db, 'public_imoveis'), propertyData);
 
     toast({
       title: "Anúncio Publicado!",
@@ -124,10 +132,6 @@ export default function PublishPage() {
 
   const handleAIUpdate = (desc: string) => {
     setFormData(prev => ({ ...prev, description: desc }));
-  };
-
-  const handleStrategyChange = (strategy: string) => {
-    setFormData(prev => ({ ...prev, commissionStrategy: strategy as any }));
   };
 
   return (
@@ -223,7 +227,7 @@ export default function PublishPage() {
 
                 <div className="space-y-4">
                   <Label className="text-base font-bold">Quem paga a comissão de 10%?</Label>
-                  <RadioGroup value={formData.commissionStrategy} onValueChange={handleStrategyChange} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <RadioGroup value={formData.commissionStrategy} onValueChange={(v) => setFormData(prev => ({ ...prev, commissionStrategy: v as any }))} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Label htmlFor="add_to_buyer" className={`relative flex items-start gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${formData.commissionStrategy === 'add_to_buyer' ? 'border-primary bg-primary/5' : 'border-muted bg-white hover:border-primary/30'}`}>
                       <RadioGroupItem value="add_to_buyer" id="add_to_buyer" className="mt-1" />
                       <div className="space-y-1">
@@ -261,13 +265,12 @@ export default function PublishPage() {
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Banknote className="h-5 w-5" />
-                  Condições de Parcelamento
+                  Forma de Recebimento
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-8 space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-5">
-                    <Label className="font-bold text-sm uppercase text-muted-foreground">Forma de Recebimento</Label>
                     <RadioGroup value={formData.paymentOptions} onValueChange={(v) => setFormData(prev => ({ ...prev, paymentOptions: v }))} className="space-y-3">
                       <div className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/20 cursor-pointer">
                         <RadioGroupItem value="vista" id="pay-vista" />
@@ -283,8 +286,18 @@ export default function PublishPage() {
                   {formData.paymentOptions === 'parcelado' && (
                     <div className="space-y-6 p-6 bg-primary/5 rounded-2xl border border-primary/10">
                       <div className="space-y-2">
-                        <Label className="font-bold text-xs uppercase text-primary">Entrada Mínima (%)</Label>
-                        <Input type="number" value={formData.minDownPayment} min={10} max={90} className="h-11 font-bold" onChange={(e) => setFormData(prev => ({ ...prev, minDownPayment: Number(e.target.value) }))} />
+                        <Label className="font-bold text-xs uppercase text-primary">Valor da Entrada Mínima (AOA)</Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">AOA</span>
+                          <Input 
+                            type="number" 
+                            placeholder="Ex: 500000" 
+                            className="h-11 pl-12 font-bold" 
+                            value={formData.minDownPaymentValue} 
+                            onChange={(e) => setFormData(prev => ({ ...prev, minDownPaymentValue: e.target.value }))} 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">O comprador não poderá simular uma entrada menor que este valor.</p>
                       </div>
                       <div className="space-y-2">
                         <Label className="font-bold text-xs uppercase text-primary">Prazo Máximo (Meses)</Label>
@@ -330,7 +343,7 @@ export default function PublishPage() {
             </Card>
 
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-4">
-              <Button variant="ghost" size="lg" className="h-14 rounded-2xl font-bold" onClick={() => router.back()}>Cancelar</Button>
+              <Button variant="ghost" type="button" size="lg" className="h-14 rounded-2xl font-bold" onClick={() => router.back()}>Cancelar</Button>
               <Button type="submit" size="lg" disabled={isSubmitting} className="h-14 bg-primary hover:bg-primary/90 px-12 rounded-2xl font-black text-lg">
                 {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Publicar Imóvel"}
               </Button>
