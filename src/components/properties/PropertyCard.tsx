@@ -16,7 +16,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
   }).format(property.price);
 
   return (
-    <Link href={`/properties/${property.id}`}>
+    <Link href={`/property-detail?id=${property.id}`}>
       <Card className="overflow-hidden h-full group transition-all duration-300 hover:shadow-lg border-muted">
         <div className="relative aspect-[4/3] overflow-hidden">
           <Image
