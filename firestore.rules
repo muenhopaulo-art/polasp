@@ -6,7 +6,7 @@ service cloud.firestore {
      * LarAngola Imóveis Security Rules
      * 
      * Core Philosophy:
-     * This ruleset enforces a strict user-ownership and collaborator model. 
+     * This ruleset enforces a strict user-ownership model. 
      * Properties use 'sellerId' to identify the owner.
      * Inquiries use 'compradorId' and 'vendedorId'.
      */
@@ -21,14 +21,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isDocumentOwner(ownerId) {
-      return isSignedIn() && request.auth.uid == ownerId;
-    }
-
-    function isValidExistingOwner(ownerId) {
-      return resource != null && isDocumentOwner(ownerId);
-    }
-
     // --- Collection Rules ---
 
     match /user_profiles/{userId} {
@@ -36,28 +28,21 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(userId);
-
-      match /draft_imoveis/{imovelId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.sellerId == userId;
-        allow update: if isOwner(userId) && request.resource.data.sellerId == resource.data.sellerId;
-        allow delete: if isOwner(userId);
-      }
     }
 
     match /public_imoveis/{imovelId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && isDocumentOwner(request.resource.data.sellerId);
-      allow update: if isValidExistingOwner(resource.data.sellerId) && request.resource.data.sellerId == resource.data.sellerId;
-      allow delete: if isValidExistingOwner(resource.data.sellerId);
+      // Permite criar se estiver logado e o sellerId no documento for o UID do usuário
+      allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
+      // Permite editar/deletar se for o dono original do documento
+      allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
     }
 
     match /inqueritos/{inqueritoId} {
-      allow get: if isSignedIn() && (isDocumentOwner(resource.data.compradorId) || isDocumentOwner(resource.data.vendedorId));
+      allow get: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
       allow list: if isSignedIn(); 
-      allow create: if isSignedIn() && isDocumentOwner(request.resource.data.compradorId);
-      allow update: if (isValidExistingOwner(resource.data.compradorId) || isValidExistingOwner(resource.data.vendedorId)) && request.resource.data.compradorId == resource.data.compradorId && request.resource.data.vendedorId == resource.data.vendedorId;
-      allow delete: if isValidExistingOwner(resource.data.compradorId) || isValidExistingOwner(resource.data.vendedorId);
+      allow create: if isSignedIn() && request.resource.data.compradorId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
     }
   }
 }

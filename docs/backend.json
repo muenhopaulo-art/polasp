@@ -49,6 +49,12 @@
           "type": "string",
           "description": "Reference to the UserProfile of the seller."
         },
+        "sellerName": {
+          "type": "string"
+        },
+        "sellerPhone": {
+          "type": "string"
+        },
         "title": {
           "type": "string"
         },
@@ -56,7 +62,8 @@
           "type": "string"
         },
         "type": {
-          "type": "string"
+          "type": "string",
+          "enum": ["terreno", "casa inacabada", "casa acabada"]
         },
         "currentCondition": {
           "type": "string"
@@ -67,10 +74,28 @@
         "location": {
           "type": "string"
         },
+        "sizeInSquareMeters": {
+          "type": "number"
+        },
         "images": {
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "allowNegotiation": {
+          "type": "boolean"
+        },
+        "paymentTerms": {
+          "type": "object",
+          "properties": {
+            "fullPaymentOnly": { "type": "boolean" },
+            "allowInstallments": { "type": "boolean" },
+            "minDownPaymentValue": { "type": "number" },
+            "maxDurationMonths": { "type": "number" }
           }
         },
         "createdAt": {
@@ -84,7 +109,8 @@
         "description",
         "type",
         "price",
-        "location"
+        "location",
+        "isPublished"
       ]
     },
     "Inquerito": {
@@ -113,6 +139,9 @@
           "format": "date-time"
         },
         "status": {
+          "type": "string"
+        },
+        "tipo": {
           "type": "string"
         }
       },
