@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2 } from 'lucide-react';
+import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2, Camera, X } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
@@ -23,6 +23,7 @@ export default function PublishPage() {
   const db = useFirestore();
   const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -35,7 +36,7 @@ export default function PublishPage() {
     size: '',
     currentCondition: '',
     paymentOptions: 'parcelado',
-    minDownPaymentValue: '', // Agora é um valor fixo
+    minDownPaymentValue: '', 
     maxDuration: 12,
     amenities: [] as string[],
     usp: [] as string[]
@@ -60,6 +61,26 @@ export default function PublishPage() {
     }
   }, [basePrice, formData.commissionStrategy, commissionValue]);
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast({
+          title: "Imagem muito grande",
+          description: "Por favor, escolha uma imagem com menos de 2MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('pt-AO', {
       style: 'currency',
@@ -74,6 +95,15 @@ export default function PublishPage() {
       toast({
         title: "Acesso Negado",
         description: "Você precisa estar logado para publicar um imóvel.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!imagePreview) {
+      toast({
+        title: "Foto Obrigatória",
+        description: "Por favor, adicione pelo menos uma foto do imóvel.",
         variant: "destructive",
       });
       return;
@@ -113,7 +143,7 @@ export default function PublishPage() {
         minDownPaymentValue: Number(formData.minDownPaymentValue) || priceCalculations.finalPrice,
         maxDurationMonths: formData.maxDuration
       },
-      images: ["https://picsum.photos/seed/" + Math.random() + "/800/600"],
+      images: [imagePreview],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -146,6 +176,53 @@ export default function PublishPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Foto do Imóvel */}
+            <Card className="border-muted shadow-sm overflow-hidden">
+              <CardHeader className="bg-primary/5 border-b">
+                <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
+                  <Camera className="h-5 w-5" />
+                  Fotos do Imóvel
+                </CardTitle>
+                <CardDescription>Adicione uma foto nítida para atrair mais compradores.</CardDescription>
+              </CardHeader>
+              <CardContent className="p-6 md:p-8">
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-muted-foreground/20 rounded-2xl p-6 bg-muted/10 hover:bg-muted/20 transition-colors">
+                  {imagePreview ? (
+                    <div className="relative w-full max-w-md aspect-video rounded-xl overflow-hidden shadow-lg">
+                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                      <button 
+                        type="button" 
+                        onClick={() => setImagePreview(null)}
+                        className="absolute top-2 right-2 bg-black/60 text-white p-2 rounded-full hover:bg-black/80 transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-center space-y-4">
+                      <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary">
+                        <Camera className="h-8 w-8" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="font-bold">Clique para selecionar</p>
+                        <p className="text-xs text-muted-foreground">JPEG, PNG ou WEBP (Máx. 2MB)</p>
+                      </div>
+                      <Input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleImageChange}
+                        className="hidden" 
+                        id="image-upload"
+                      />
+                      <Button asChild variant="outline" className="rounded-xl">
+                        <label htmlFor="image-upload" className="cursor-pointer">Escolher Foto</label>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
