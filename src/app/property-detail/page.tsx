@@ -73,6 +73,31 @@ function PropertyDetailContent() {
   const isOwner = user?.uid === property.sellerId;
   const isFavorite = profile?.favoriteIds?.includes(property.id);
 
+  const handleShare = async () => {
+    const shareData = {
+      title: `LarAngola: ${property.title}`,
+      text: `Confira este imóvel em ${property.location} no LarAngola: ${property.title}. Preço: ${new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(property.price)}`,
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        // Fallback: Copy to clipboard
+        await navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "Link Copiado",
+          description: "O link do imóvel foi copiado. Já pode colar no WhatsApp ou redes sociais.",
+        });
+      }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        console.error('Erro ao partilhar:', err);
+      }
+    }
+  };
+
   const handleFavoriteToggle = () => {
     if (!user) {
       router.push('/login');
@@ -198,7 +223,15 @@ function PropertyDetailContent() {
           
           <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3">
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white shadow-sm"><Share2 className="h-4 w-4" /></Button>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="rounded-full h-10 w-10 bg-white shadow-sm hover:text-primary transition-colors"
+                onClick={handleShare}
+                title="Partilhar"
+              >
+                <Share2 className="h-4 w-4" />
+              </Button>
               <Button 
                 variant={isFavorite ? "default" : "outline"} 
                 size="icon" 
