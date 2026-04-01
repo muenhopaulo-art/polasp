@@ -1,13 +1,14 @@
+
 "use client";
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
 import { toast } from '@/hooks/use-toast';
@@ -30,12 +31,19 @@ function PropertyDetailContent() {
   const db = useFirestore();
   const { user } = useUser();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isFavoriting, setIsFavoriting] = useState(false);
   
   const propertyRef = useMemoFirebase(() => {
     return id ? doc(db, 'public_imoveis', id) : null;
   }, [db, id]);
 
   const { data: property, isLoading } = useDoc<Property>(propertyRef);
+
+  const userProfileRef = useMemoFirebase(() => {
+    return user ? doc(db, 'user_profiles', user.uid) : null;
+  }, [db, user]);
+
+  const { data: profile } = useDoc(userProfileRef);
 
   if (!id) {
     return (
@@ -63,6 +71,37 @@ function PropertyDetailContent() {
   }
 
   const isOwner = user?.uid === property.sellerId;
+  const isFavorite = profile?.favoriteIds?.includes(property.id);
+
+  const handleFavoriteToggle = () => {
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (isOwner) return;
+
+    setIsFavoriting(true);
+    const currentFavorites = profile?.favoriteIds || [];
+    let newFavorites;
+
+    if (isFavorite) {
+      newFavorites = currentFavorites.filter((favId: string) => favId !== property.id);
+    } else {
+      newFavorites = [...currentFavorites, property.id];
+    }
+
+    updateDocumentNonBlocking(doc(db, 'user_profiles', user.uid), {
+      favoriteIds: newFavorites
+    });
+
+    setTimeout(() => {
+      setIsFavoriting(false);
+      toast({
+        title: isFavorite ? "Removido dos Favoritos" : "Adicionado aos Favoritos",
+        description: isFavorite ? "O imóvel saiu da sua lista." : "Agora este imóvel está na sua lista de desejos.",
+      });
+    }, 500);
+  };
 
   const handleDelete = () => {
     setIsDeleting(true);
@@ -160,7 +199,15 @@ function PropertyDetailContent() {
           <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3">
             <div className="flex gap-2">
               <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white shadow-sm"><Share2 className="h-4 w-4" /></Button>
-              <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white shadow-sm"><Heart className="h-4 w-4" /></Button>
+              <Button 
+                variant={isFavorite ? "default" : "outline"} 
+                size="icon" 
+                onClick={handleFavoriteToggle}
+                disabled={isFavoriting || isOwner}
+                className={`rounded-full h-10 w-10 shadow-sm transition-all ${isFavorite ? 'bg-accent text-white' : 'bg-white'}`}
+              >
+                {isFavoriting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />}
+              </Button>
             </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-tighter">Preço Final</p>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Navbar } from '@/components/layout/Navbar';
@@ -7,9 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Settings, LogOut, FileText, Heart, Bell, ChevronRight, History, Phone, Loader2, User, Globe } from 'lucide-react';
 import Link from 'next/link';
-import { useUser, useFirestore, useDoc, useMemoFirebase, useAuth } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, collection, query, where, or } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 export default function ProfilePage() {
@@ -23,6 +24,20 @@ export default function ProfilePage() {
   }, [db, user]);
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
+
+  // Consulta para contar propostas (onde o usuário é comprador OU vendedor)
+  const inquiriesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, 'inqueritos'),
+      or(
+        where('compradorId', '==', user.uid),
+        where('vendedorId', '==', user.uid)
+      )
+    );
+  }, [db, user]);
+
+  const { data: inquiries } = useCollection(inquiriesQuery);
 
   if (isUserLoading || isProfileLoading) {
     return (
@@ -58,6 +73,9 @@ export default function ProfilePage() {
     signOut(auth).then(() => router.push('/'));
   };
 
+  const favoriteCount = profile?.favoriteIds?.length || 0;
+  const inquiryCount = inquiries?.length || 0;
+
   return (
     <div className="min-h-screen bg-muted/30 pb-20">
       <Navbar />
@@ -86,20 +104,24 @@ export default function ProfilePage() {
 
           {/* Quick Stats */}
           <div className="grid grid-cols-2 gap-4">
-            <Card className="rounded-2xl border-none shadow-sm">
-              <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-1">
-                <History className="h-6 w-6 text-primary mb-1" />
-                <span className="text-2xl font-bold">0</span>
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Propostas</span>
-              </CardContent>
-            </Card>
-            <Card className="rounded-2xl border-none shadow-sm">
-              <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-1">
-                <Heart className="h-6 w-6 text-accent mb-1" />
-                <span className="text-2xl font-bold">0</span>
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Favoritos</span>
-              </CardContent>
-            </Card>
+            <Link href="/inquiries" className="block">
+              <Card className="rounded-2xl border-none shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-1">
+                  <History className="h-6 w-6 text-primary mb-1" />
+                  <span className="text-2xl font-bold">{inquiryCount}</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Propostas</span>
+                </CardContent>
+              </Card>
+            </Link>
+            <Link href="/favorites" className="block">
+              <Card className="rounded-2xl border-none shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-1">
+                  <Heart className="h-6 w-6 text-accent mb-1" />
+                  <span className="text-2xl font-bold">{favoriteCount}</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Favoritos</span>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
 
           {/* Menu Items */}
@@ -112,9 +134,9 @@ export default function ProfilePage() {
                   <span className="text-xs text-muted-foreground">Gerir alertas e mensagens</span>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <Badge className="bg-blue-600">{inquiryCount > 0 ? 'Novas' : '0'}</Badge>
             </button>
-            <button className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left">
+            <Link href="/favorites" className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-pink-100 flex items-center justify-center"><Heart className="h-5 w-5 text-pink-600" /></div>
                 <div className="space-y-0.5">
@@ -123,7 +145,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </button>
+            </Link>
             <Link href="/my-properties" className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left group">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center group-hover:scale-110 transition-transform"><FileText className="h-5 w-5 text-orange-600" /></div>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -76,6 +77,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       compradorId: user.uid,
       vendedorId: property.sellerId,
       imovelId: property.id,
+      imovelTitle: property.title,
       mensagem: `Simulação de compra: Entrada de ${formatCurrency(downPayment)} e ${months} parcelas de ${formatCurrency(monthlyPayment)}.`,
       dataCriacao: new Date().toISOString(),
       status: 'Novo',
@@ -117,6 +119,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       compradorId: user.uid,
       vendedorId: property.sellerId,
       imovelId: property.id,
+      imovelTitle: property.title,
       mensagem: `Contraproposta sugerida: ${formatCurrency(Number(counterProposal))}.`,
       dataCriacao: new Date().toISOString(),
       status: 'Novo',

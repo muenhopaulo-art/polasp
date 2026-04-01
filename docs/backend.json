@@ -27,6 +27,11 @@
           "type": "string",
           "description": "The timestamp when the user registered.",
           "format": "date-time"
+        },
+        "favoriteIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "IDs of properties marked as favorites."
         }
       },
       "required": [
@@ -43,62 +48,23 @@
       "type": "object",
       "description": "Represents a property available for sale.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "sellerId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the seller."
-        },
-        "sellerName": {
-          "type": "string"
-        },
-        "sellerPhone": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string",
-          "enum": ["terreno", "casa inacabada", "casa acabada"]
-        },
-        "currentCondition": {
-          "type": "string"
-        },
-        "basePrice": {
-          "type": "number"
-        },
-        "finalPrice": {
-          "type": "number"
-        },
-        "commissionStrategy": {
-          "type": "string"
-        },
-        "price": {
-          "type": "number"
-        },
-        "location": {
-          "type": "string"
-        },
-        "sizeInSquareMeters": {
-          "type": "number"
-        },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "isPublished": {
-          "type": "boolean"
-        },
-        "allowNegotiation": {
-          "type": "boolean"
-        },
+        "id": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "sellerPhone": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["terreno", "casa inacabada", "casa acabada"] },
+        "currentCondition": { "type": "string" },
+        "basePrice": { "type": "number" },
+        "finalPrice": { "type": "number" },
+        "commissionStrategy": { "type": "string" },
+        "price": { "type": "number" },
+        "location": { "type": "string" },
+        "sizeInSquareMeters": { "type": "number" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "isPublished": { "type": "boolean" },
+        "allowNegotiation": { "type": "boolean" },
         "paymentTerms": {
           "type": "object",
           "properties": {
@@ -108,24 +74,10 @@
             "maxDurationMonths": { "type": "number" }
           }
         },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "sellerId",
-        "title",
-        "description",
-        "type",
-        "price",
-        "location",
-        "isPublished"
-      ]
+      "required": ["sellerId", "title", "description", "type", "price", "location", "isPublished"]
     },
     "Inquerito": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -133,47 +85,21 @@
       "type": "object",
       "description": "Represents an inquiry made by a potential buyer.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "compradorId": {
-          "type": "string"
-        },
-        "vendedorId": {
-          "type": "string"
-        },
-        "imovelId": {
-          "type": "string"
-        },
-        "mensagem": {
-          "type": "string"
-        },
-        "dataCriacao": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string"
-        },
-        "tipo": {
-          "type": "string"
-        }
+        "id": { "type": "string" },
+        "compradorId": { "type": "string" },
+        "vendedorId": { "type": "string" },
+        "imovelId": { "type": "string" },
+        "imovelTitle": { "type": "string" },
+        "mensagem": { "type": "string" },
+        "dataCriacao": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "tipo": { "type": "string" }
       },
-      "required": [
-        "compradorId",
-        "vendedorId",
-        "imovelId",
-        "mensagem",
-        "dataCriacao",
-        "status"
-      ]
+      "required": ["compradorId", "vendedorId", "imovelId", "mensagem", "dataCriacao", "status"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "structure": [
@@ -181,9 +107,7 @@
         "path": "/user_profiles/{userId}",
         "definition": {
           "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
+          "schema": { "$ref": "#/backend/entities/UserProfile" },
           "description": "User profile data."
         }
       },
@@ -191,9 +115,7 @@
         "path": "/public_imoveis/{imovelId}",
         "definition": {
           "entityName": "Imovel",
-          "schema": {
-            "$ref": "#/backend/entities/Imovel"
-          },
+          "schema": { "$ref": "#/backend/entities/Imovel" },
           "description": "Public property listings."
         }
       },
@@ -201,9 +123,7 @@
         "path": "/inqueritos/{inqueritoId}",
         "definition": {
           "entityName": "Inquerito",
-          "schema": {
-            "$ref": "#/backend/entities/Inquerito"
-          },
+          "schema": { "$ref": "#/backend/entities/Inquerito" },
           "description": "Inquiries between buyers and sellers."
         }
       }
