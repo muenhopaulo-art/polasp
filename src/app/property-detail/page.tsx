@@ -81,19 +81,29 @@ function PropertyDetailContent() {
     };
 
     try {
+      // Tentar a partilha nativa do sistema
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
-        // Fallback: Copy to clipboard
+        throw new Error('Navegador não suporta partilha nativa');
+      }
+    } catch (err) {
+      // Se o utilizador simplesmente cancelar, ignoramos
+      if ((err as Error).name === 'AbortError') return;
+
+      // Em caso de erro de permissão ou falta de suporte, usamos o fallback de copiar link
+      try {
         await navigator.clipboard.writeText(window.location.href);
         toast({
           title: "Link Copiado",
-          description: "O link do imóvel foi copiado. Já pode colar no WhatsApp ou redes sociais.",
+          description: "O link do imóvel foi copiado para que possa colar onde desejar.",
         });
-      }
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        console.error('Erro ao partilhar:', err);
+      } catch (clipboardErr) {
+        toast({
+          title: "Erro ao partilhar",
+          description: "Não foi possível partilhar ou copiar o link.",
+          variant: "destructive",
+        });
       }
     }
   };
