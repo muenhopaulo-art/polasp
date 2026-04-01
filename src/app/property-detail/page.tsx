@@ -1,13 +1,14 @@
 
 "use client";
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
@@ -32,6 +33,7 @@ function PropertyDetailContent() {
   const { user } = useUser();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFavoriting, setIsFavoriting] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
   
   const propertyRef = useMemoFirebase(() => {
     return id ? doc(db, 'public_imoveis', id) : null;
@@ -74,36 +76,31 @@ function PropertyDetailContent() {
   const isFavorite = profile?.favoriteIds?.includes(property.id);
 
   const handleShare = async () => {
+    setShareError(null);
     const shareData = {
       title: `LarAngola: ${property.title}`,
-      text: `Confira este imóvel em ${property.location} no LarAngola: ${property.title}. Preço: ${new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(property.price)}`,
+      text: `Confira este imóvel em ${property.location} no LarAngola: ${property.title}.`,
       url: window.location.href,
     };
 
     try {
-      // Tentar a partilha nativa do sistema
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
         throw new Error('Navegador não suporta partilha nativa');
       }
     } catch (err) {
-      // Se o utilizador simplesmente cancelar, ignoramos
       if ((err as Error).name === 'AbortError') return;
-
-      // Em caso de erro de permissão ou falta de suporte, usamos o fallback de copiar link
+      
+      // If permission denied or restricted environment
       try {
         await navigator.clipboard.writeText(window.location.href);
         toast({
           title: "Link Copiado",
-          description: "O link do imóvel foi copiado para que possa colar onde desejar.",
+          description: "O navegador bloqueou a partilha nativa, mas copiámos o link para si.",
         });
       } catch (clipboardErr) {
-        toast({
-          title: "Erro ao partilhar",
-          description: "Não foi possível partilhar ou copiar o link.",
-          variant: "destructive",
-        });
+        setShareError("O navegador bloqueou a partilha e o acesso à área de transferência. Por favor, permita estas permissões nas definições do site.");
       }
     }
   };
@@ -166,6 +163,16 @@ function PropertyDetailContent() {
       <Navbar />
       
       <main className="container px-4 mx-auto pt-6 md:pt-8">
+        {shareError && (
+          <Alert variant="destructive" className="mb-6 rounded-2xl border-destructive/20 bg-destructive/5">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle className="font-bold">Permissão de Partilha Bloqueada</AlertTitle>
+            <AlertDescription className="text-xs">
+              {shareError} <button onClick={() => window.location.reload()} className="underline font-bold">Recarregar página para tentar novamente.</button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {isOwner && (
           <div className="bg-primary/10 border border-primary/20 p-4 rounded-2xl mb-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center gap-3">
@@ -192,7 +199,7 @@ function PropertyDetailContent() {
                     <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
                     <AlertDialogDescription>
                       Esta ação não pode ser desfeita. Isso excluirá permanentemente o anúncio
-                      "<strong>{property.title}</strong>" e removerá os dados dos nossos servidores.
+                      "<strong>{property.title}</strong>".
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

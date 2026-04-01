@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,14 +11,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2, Camera, X } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2, Camera, X, RefreshCcw, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 
 const APP_FEE_PERCENTAGE = 10;
-const MAX_IMAGE_SIZE_BYTES = 500 * 1024; // 500KB para garantir limite do Firestore
+const MAX_IMAGE_SIZE_BYTES = 500 * 1024;
 
 export default function PublishPage() {
   const router = useRouter();
@@ -26,6 +27,12 @@ export default function PublishPage() {
   const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  
+  // Camera States
+  const [showCamera, setShowCamera] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -43,6 +50,60 @@ export default function PublishPage() {
     amenities: [] as string[],
     usp: [] as string[]
   });
+
+  const getCameraPermission = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Acesso à Câmara Negado',
+        description: 'Por favor, ative as permissões da câmara nas definições do seu navegador para usar esta funcionalidade.',
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (showCamera) {
+      getCameraPermission();
+    } else {
+      // Stop stream when closing camera
+      if (videoRef.current && videoRef.current.srcObject) {
+        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+        tracks.forEach(track => track.stop());
+      }
+    }
+  }, [showCamera]);
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
+      
+      if (context) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Convert to base64 with some compression
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        setImagePreview(dataUrl);
+        setShowCamera(false);
+        
+        toast({
+          title: "Foto Capturada",
+          description: "A imagem foi anexada ao seu anúncio.",
+        });
+      }
+    }
+  };
 
   const basePrice = Number(formData.price) || 0;
   const commissionValue = (basePrice * APP_FEE_PERCENTAGE) / 100;
@@ -69,7 +130,7 @@ export default function PublishPage() {
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
         toast({
           title: "Imagem muito grande",
-          description: "Para garantir a publicação rápida, escolha uma imagem com menos de 500KB.",
+          description: "Escolha uma imagem com menos de 500KB ou use a câmara do app.",
           variant: "destructive",
         });
         return;
@@ -94,28 +155,14 @@ export default function PublishPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      toast({
-        title: "Acesso Negado",
-        description: "Você precisa estar logado para publicar um imóvel.",
-        variant: "destructive",
-      });
+      toast({ title: "Acesso Negado", variant: "destructive" });
       return;
     }
 
     if (!imagePreview) {
       toast({
         title: "Foto Obrigatória",
-        description: "Por favor, adicione pelo menos uma foto do imóvel.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const minEntry = Number(formData.minDownPaymentValue);
-    if (formData.paymentOptions === 'parcelado' && (minEntry <= 0 || minEntry >= priceCalculations.finalPrice)) {
-      toast({
-        title: "Valor de Entrada Inválido",
-        description: "O valor da entrada deve ser maior que zero e menor que o preço total.",
+        description: "Adicione uma foto para tornar o seu anúncio mais robusto.",
         variant: "destructive",
       });
       return;
@@ -152,27 +199,12 @@ export default function PublishPage() {
 
     try {
       addDocumentNonBlocking(collection(db, 'public_imoveis'), propertyData);
-      
-      toast({
-        title: "Anúncio Publicado!",
-        description: "Seu imóvel agora está visível para milhares de compradores.",
-      });
-      
-      setTimeout(() => {
-        router.push('/properties');
-      }, 1500);
+      toast({ title: "Anúncio Publicado!" });
+      setTimeout(() => router.push('/properties'), 1500);
     } catch (err) {
       setIsSubmitting(false);
-      toast({
-        title: "Erro na Publicação",
-        description: "Verifique se a imagem não é muito grande e tente novamente.",
-        variant: "destructive"
-      });
+      toast({ title: "Erro na Publicação", variant: "destructive" });
     }
-  };
-
-  const handleAIUpdate = (desc: string) => {
-    setFormData(prev => ({ ...prev, description: desc }));
   };
 
   return (
@@ -183,23 +215,46 @@ export default function PublishPage() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-bold font-headline text-primary">Publicar Novo Imóvel</h1>
-            <p className="text-muted-foreground">Transparência total na venda do seu patrimônio.</p>
+            <p className="text-muted-foreground">Venda o seu terreno ou casa com total confiança.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Foto do Imóvel */}
+            {/* Foto do Imóvel com Gestão de Permissão */}
             <Card className="border-muted shadow-sm overflow-hidden">
               <CardHeader className="bg-primary/5 border-b">
                 <CardTitle className="flex items-center gap-2 text-lg md:text-xl text-primary">
                   <Camera className="h-5 w-5" />
                   Fotos do Imóvel
                 </CardTitle>
-                <CardDescription>Adicione uma foto nítida. Máximo de 500KB para garantir compatibilidade.</CardDescription>
+                <CardDescription>Use a câmara do seu telemóvel para fotos em tempo real.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8">
-                <div className="flex flex-col items-center justify-center border-2 border-dashed border-muted-foreground/20 rounded-2xl p-6 bg-muted/10 hover:bg-muted/20 transition-colors">
-                  {imagePreview ? (
-                    <div className="relative w-full max-w-md aspect-video rounded-xl overflow-hidden shadow-lg">
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-muted-foreground/20 rounded-2xl p-6 bg-muted/10">
+                  {showCamera ? (
+                    <div className="w-full max-w-md space-y-4">
+                      <div className="relative rounded-xl overflow-hidden bg-black aspect-video border-4 border-white shadow-2xl">
+                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                        <canvas ref={canvasRef} className="hidden" />
+                      </div>
+                      
+                      {hasCameraPermission === false && (
+                        <Alert variant="destructive" className="rounded-xl">
+                          <AlertTitle className="flex items-center gap-2 font-bold"><X className="h-4 w-4" /> Permissão Negada</AlertTitle>
+                          <AlertDescription className="text-xs">
+                            O acesso à câmara foi bloqueado. <button type="button" onClick={getCameraPermission} className="underline font-bold">Clique aqui para tentar ativar novamente</button> ou use o upload de ficheiros.
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      <div className="flex gap-2">
+                        <Button type="button" onClick={capturePhoto} disabled={!hasCameraPermission} className="flex-1 bg-green-600 hover:bg-green-700 h-12 rounded-xl gap-2 font-bold">
+                          <Check className="h-5 w-5" /> Capturar Foto
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setShowCamera(false)} className="flex-1 h-12 rounded-xl">Cancelar</Button>
+                      </div>
+                    </div>
+                  ) : imagePreview ? (
+                    <div className="relative w-full max-w-md aspect-video rounded-xl overflow-hidden shadow-lg border-4 border-white">
                       <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
                       <button 
                         type="button" 
@@ -210,24 +265,28 @@ export default function PublishPage() {
                       </button>
                     </div>
                   ) : (
-                    <div className="text-center space-y-4">
-                      <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary">
-                        <Camera className="h-8 w-8" />
+                    <div className="text-center space-y-6 py-4">
+                      <div className="h-20 w-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto text-primary">
+                        <Camera className="h-10 w-10" />
                       </div>
-                      <div className="space-y-1">
-                        <p className="font-bold">Clique para selecionar</p>
-                        <p className="text-xs text-muted-foreground">JPEG ou PNG (Máx. 500KB)</p>
+                      <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                        <Button type="button" onClick={() => setShowCamera(true)} className="rounded-xl h-12 gap-2 bg-primary font-bold px-6">
+                          <Camera className="h-5 w-5" /> Abrir Câmara
+                        </Button>
+                        <div className="relative">
+                          <Input 
+                            type="file" 
+                            accept="image/*" 
+                            onChange={handleImageChange}
+                            className="hidden" 
+                            id="image-upload"
+                          />
+                          <Button asChild variant="outline" className="rounded-xl h-12 px-6 border-primary/20 text-primary">
+                            <label htmlFor="image-upload" className="cursor-pointer flex items-center gap-2">Escolher da Galeria</label>
+                          </Button>
+                        </div>
                       </div>
-                      <Input 
-                        type="file" 
-                        accept="image/*" 
-                        onChange={handleImageChange}
-                        className="hidden" 
-                        id="image-upload"
-                      />
-                      <Button asChild variant="outline" className="rounded-xl">
-                        <label htmlFor="image-upload" className="cursor-pointer">Escolher Foto</label>
-                      </Button>
+                      <p className="text-xs text-muted-foreground">Formatos suportados: JPG, PNG. Recomendado: Menos de 500KB.</p>
                     </div>
                   )}
                 </div>
@@ -421,7 +480,7 @@ export default function PublishPage() {
                       amenities: formData.amenities,
                       uniqueSellingPoints: formData.usp
                     }}
-                    onGenerated={handleAIUpdate}
+                    onGenerated={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
                   />
                 </CardTitle>
               </CardHeader>
