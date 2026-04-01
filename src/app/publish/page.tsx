@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -17,6 +18,7 @@ import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 
 const APP_FEE_PERCENTAGE = 10;
+const MAX_IMAGE_SIZE_BYTES = 500 * 1024; // 500KB para garantir limite do Firestore
 
 export default function PublishPage() {
   const router = useRouter();
@@ -64,10 +66,10 @@ export default function PublishPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) {
+      if (file.size > MAX_IMAGE_SIZE_BYTES) {
         toast({
           title: "Imagem muito grande",
-          description: "Por favor, escolha uma imagem com menos de 2MB.",
+          description: "Para garantir a publicação rápida, escolha uma imagem com menos de 500KB.",
           variant: "destructive",
         });
         return;
@@ -148,16 +150,25 @@ export default function PublishPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    addDocumentNonBlocking(collection(db, 'public_imoveis'), propertyData);
-
-    toast({
-      title: "Anúncio Publicado!",
-      description: "Seu imóvel agora está visível para milhares de compradores.",
-    });
-    
-    setTimeout(() => {
-      router.push('/properties');
-    }, 1500);
+    try {
+      addDocumentNonBlocking(collection(db, 'public_imoveis'), propertyData);
+      
+      toast({
+        title: "Anúncio Publicado!",
+        description: "Seu imóvel agora está visível para milhares de compradores.",
+      });
+      
+      setTimeout(() => {
+        router.push('/properties');
+      }, 1500);
+    } catch (err) {
+      setIsSubmitting(false);
+      toast({
+        title: "Erro na Publicação",
+        description: "Verifique se a imagem não é muito grande e tente novamente.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleAIUpdate = (desc: string) => {
@@ -183,7 +194,7 @@ export default function PublishPage() {
                   <Camera className="h-5 w-5" />
                   Fotos do Imóvel
                 </CardTitle>
-                <CardDescription>Adicione uma foto nítida para atrair mais compradores.</CardDescription>
+                <CardDescription>Adicione uma foto nítida. Máximo de 500KB para garantir compatibilidade.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-8">
                 <div className="flex flex-col items-center justify-center border-2 border-dashed border-muted-foreground/20 rounded-2xl p-6 bg-muted/10 hover:bg-muted/20 transition-colors">
@@ -205,7 +216,7 @@ export default function PublishPage() {
                       </div>
                       <div className="space-y-1">
                         <p className="font-bold">Clique para selecionar</p>
-                        <p className="text-xs text-muted-foreground">JPEG, PNG ou WEBP (Máx. 2MB)</p>
+                        <p className="text-xs text-muted-foreground">JPEG ou PNG (Máx. 500KB)</p>
                       </div>
                       <Input 
                         type="file" 

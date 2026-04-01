@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -66,6 +67,15 @@
           "enum": ["terreno", "casa inacabada", "casa acabada"]
         },
         "currentCondition": {
+          "type": "string"
+        },
+        "basePrice": {
+          "type": "number"
+        },
+        "finalPrice": {
+          "type": "number"
+        },
+        "commissionStrategy": {
           "type": "string"
         },
         "price": {

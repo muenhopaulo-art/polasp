@@ -1,15 +1,7 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * LarAngola Imóveis Security Rules
-     * 
-     * Core Philosophy:
-     * This ruleset enforces a strict user-ownership model. 
-     * Properties use 'sellerId' to identify the owner.
-     * Inquiries use 'compradorId' and 'vendedorId'.
-     */
 
     // --- Helper Functions ---
 
@@ -24,23 +16,20 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /user_profiles/{userId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
     }
 
     match /public_imoveis/{imovelId} {
-      allow get, list: if true;
-      // Permite criar se estiver logado e o sellerId no documento for o UID do usuário
+      allow read: if true;
       allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      // Permite editar/deletar se for o dono original do documento
       allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
     }
 
     match /inqueritos/{inqueritoId} {
-      allow get: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
-      allow list: if isSignedIn(); 
+      allow read: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.compradorId == request.auth.uid;
       allow update, delete: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
     }
