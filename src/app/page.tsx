@@ -1,11 +1,28 @@
+"use client";
+
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertyCard } from '@/components/properties/PropertyCard';
-import { MOCK_PROPERTIES } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
-import { Search, MapPin, Building2, LandPlot, ArrowRight, Home as HomeIcon } from 'lucide-react';
+import { Search, MapPin, Building2, LandPlot, ArrowRight, Home as HomeIcon, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { Property } from '@/types/property';
 
 export default function Home() {
+  const db = useFirestore();
+
+  // Buscar apenas os 6 imóveis mais recentes para o destaque
+  const featuredQuery = useMemoFirebase(() => {
+    return query(
+      collection(db, 'public_imoveis'), 
+      where('isPublished', '==', true),
+      limit(6)
+    );
+  }, [db]);
+
+  const { data: properties, isLoading } = useCollection<Property>(featuredQuery);
+
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
@@ -49,8 +66,10 @@ export default function Home() {
                 <option value="casa acabada">Casa Acabada</option>
               </select>
             </div>
-            <Button className="h-12 md:h-14 px-8 bg-primary hover:bg-primary/90 rounded-xl text-lg font-bold gap-2 w-full md:w-auto">
-              <Search className="h-5 w-5" /> Buscar
+            <Button asChild className="h-12 md:h-14 px-8 bg-primary hover:bg-primary/90 rounded-xl text-lg font-bold gap-2 w-full md:w-auto">
+              <Link href="/properties">
+                <Search className="h-5 w-5" /> Buscar
+              </Link>
             </Button>
           </div>
         </div>
@@ -94,19 +113,31 @@ export default function Home() {
         <div className="container px-4 mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 gap-4">
             <div>
-              <h2 className="text-2xl md:text-4xl font-bold font-headline text-primary">Destaques da Semana</h2>
-              <p className="text-sm md:text-base text-muted-foreground">As melhores oportunidades com parcelamento flexível.</p>
+              <h2 className="text-2xl md:text-4xl font-bold font-headline text-primary">Novas Oportunidades</h2>
+              <p className="text-sm md:text-base text-muted-foreground">Os anúncios mais recentes na plataforma.</p>
             </div>
             <Link href="/properties" className="text-accent font-bold flex items-center gap-1 hover:underline">
               Ver todos <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {MOCK_PROPERTIES.map(prop => (
-              <PropertyCard key={prop.id} property={prop} />
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              {properties && properties.length > 0 ? (
+                properties.map(prop => (
+                  <PropertyCard key={prop.id} property={prop} />
+                ))
+              ) : (
+                <div className="col-span-full text-center py-10 bg-white rounded-3xl border border-dashed">
+                  <p className="text-muted-foreground">Nenhum imóvel disponível no momento.</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -124,7 +155,7 @@ export default function Home() {
             <ul className="space-y-2 text-primary-foreground/80">
               <li><Link href="/properties" className="hover:text-white transition-colors">Buscar Imóveis</Link></li>
               <li><Link href="/publish" className="hover:text-white transition-colors">Publicar Imóvel</Link></li>
-              <li><Link href="/simulador" className="hover:text-white transition-colors">Simular Parcelas</Link></li>
+              <li><Link href="/profile" className="hover:text-white transition-colors">Minha Conta</Link></li>
             </ul>
           </div>
           <div>

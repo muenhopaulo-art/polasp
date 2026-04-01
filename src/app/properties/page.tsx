@@ -27,7 +27,8 @@ export default function PropertiesPage() {
   const [propertyType, setPropertyType] = useState(initialType);
 
   const propertiesQuery = useMemoFirebase(() => {
-    let q = collection(db, 'properties');
+    // Usar a coleção correta: 'public_imoveis'
+    let q = collection(db, 'public_imoveis');
     if (propertyType !== 'todos') {
       return query(q, where('type', '==', propertyType), where('isPublished', '==', true));
     }
@@ -39,8 +40,8 @@ export default function PropertiesPage() {
   const filteredProperties = useMemo(() => {
     if (!properties) return [];
     return properties.filter(prop => {
-      const matchesSearch = prop.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                           prop.location.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = prop.title?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           prop.location?.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesSearch;
     });
   }, [searchTerm, properties]);
