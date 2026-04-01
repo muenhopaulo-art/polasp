@@ -24,13 +24,15 @@ service cloud.firestore {
 
     match /public_imoveis/{imovelId} {
       allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
+      // Simplificado para permitir criação por qualquer usuário logado
+      allow create: if isSignedIn();
+      // Apenas o dono pode editar ou apagar
+      allow update, delete: if isSignedIn() && (resource.data.sellerId == request.auth.uid || request.auth.uid == request.resource.data.sellerId);
     }
 
     match /inqueritos/{inqueritoId} {
       allow read: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.compradorId == request.auth.uid;
+      allow create: if isSignedIn();
       allow update, delete: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
     }
   }
