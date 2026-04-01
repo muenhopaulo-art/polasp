@@ -1,20 +1,35 @@
 "use client";
 
-import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2 } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
+import { toast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function PropertyDetailContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const id = searchParams.get('id');
   const db = useFirestore();
+  const { user } = useUser();
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const propertyRef = useMemoFirebase(() => {
     return id ? doc(db, 'public_imoveis', id) : null;
@@ -47,21 +62,82 @@ function PropertyDetailContent() {
     );
   }
 
+  const isOwner = user?.uid === property.sellerId;
+
+  const handleDelete = () => {
+    setIsDeleting(true);
+    try {
+      deleteDocumentNonBlocking(doc(db, 'public_imoveis', property.id));
+      toast({
+        title: "Anúncio Removido",
+        description: "O seu imóvel foi retirado da plataforma com sucesso.",
+      });
+      router.push('/my-properties');
+    } catch (error) {
+      setIsDeleting(false);
+      toast({
+        title: "Erro ao remover",
+        variant: "destructive",
+      });
+    }
+  };
+
   const formattedPrice = new Intl.NumberFormat('pt-AO', {
     style: 'currency',
     currency: 'AOA',
   }).format(property.price);
 
   return (
-    <div className="min-h-screen pb-32 md:pb-20">
+    <div className="min-h-screen pb-32 md:pb-20 bg-muted/10">
       <Navbar />
       
       <main className="container px-4 mx-auto pt-6 md:pt-8">
+        {isOwner && (
+          <div className="bg-primary/10 border border-primary/20 p-4 rounded-2xl mb-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg">
+                <ShieldCheck className="h-6 w-6" />
+              </div>
+              <div>
+                <h4 className="font-bold text-primary">Painel do Vendedor</h4>
+                <p className="text-xs text-muted-foreground">Este anúncio é seu. Gerencie-o abaixo.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <Button variant="outline" className="flex-1 md:flex-none gap-2 bg-white rounded-xl border-primary/20 text-primary">
+                <Edit3 className="h-4 w-4" /> Editar
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" className="flex-1 md:flex-none gap-2 rounded-xl shadow-lg" disabled={isDeleting}>
+                    {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Eliminar
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="rounded-3xl">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta ação não pode ser desfeita. Isso excluirá permanentemente o anúncio
+                      "<strong>{property.title}</strong>" e removerá os dados dos nossos servidores.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 rounded-xl">
+                      Sim, Eliminar Anúncio
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6 md:mb-8">
           <div className="space-y-2 w-full">
             <div className="flex flex-wrap gap-2 mb-2">
               <Badge className="bg-primary text-white capitalize">{property.type}</Badge>
-              {property.paymentTerms.allowInstallments && (
+              {property.paymentTerms?.allowInstallments && (
                 <Badge className="bg-accent text-white">Parcelamento OK</Badge>
               )}
               {property.allowNegotiation ? (
@@ -83,25 +159,25 @@ function PropertyDetailContent() {
           
           <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3">
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="rounded-full h-10 w-10"><Share2 className="h-4 w-4" /></Button>
-              <Button variant="outline" size="icon" className="rounded-full h-10 w-10"><Heart className="h-4 w-4" /></Button>
+              <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white shadow-sm"><Share2 className="h-4 w-4" /></Button>
+              <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white shadow-sm"><Heart className="h-4 w-4" /></Button>
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Preço Final</p>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-tighter">Preço Final</p>
               <p className="text-2xl md:text-3xl font-bold text-primary">{formattedPrice}</p>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 mb-8 md:mb-12">
-          <div className="md:col-span-3 relative rounded-xl md:rounded-2xl overflow-hidden shadow-md aspect-video md:aspect-auto md:h-[500px]">
+          <div className="md:col-span-3 relative rounded-2xl md:rounded-[2rem] overflow-hidden shadow-xl aspect-video md:aspect-auto md:h-[550px] border-4 border-white">
             <img src={property.images[0]} className="w-full h-full object-cover" alt={property.title} />
           </div>
           <div className="hidden md:flex flex-col gap-4">
-            <div className="flex-1 relative rounded-xl overflow-hidden border">
+            <div className="flex-1 relative rounded-2xl overflow-hidden border-4 border-white shadow-lg">
               <img src="https://picsum.photos/seed/pdetail1/400/300" className="w-full h-full object-cover" alt="Detail 1" />
             </div>
-            <div className="flex-1 relative rounded-xl overflow-hidden border">
+            <div className="flex-1 relative rounded-2xl overflow-hidden border-4 border-white shadow-lg">
               <img src="https://picsum.photos/seed/pdetail2/400/300" className="w-full h-full object-cover" alt="Detail 2" />
             </div>
           </div>
@@ -109,57 +185,71 @@ function PropertyDetailContent() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
           <div className="lg:col-span-2 space-y-8 md:space-y-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 bg-white p-4 md:p-6 rounded-2xl border shadow-sm">
-              <div className="flex flex-col items-center text-center">
-                <Maximize2 className="h-5 w-5 md:h-6 md:w-6 text-accent mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Tamanho</span>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 bg-white p-6 rounded-[2rem] border shadow-xl">
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+                <Maximize2 className="h-6 w-6 text-accent mb-2" />
+                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Área Total</span>
                 <span className="font-bold text-sm md:text-base">{property.sizeInSquareMeters} m²</span>
               </div>
-              <div className="flex flex-col items-center text-center">
-                <Calendar className="h-5 w-5 md:h-6 md:w-6 text-accent mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Status</span>
-                <span className="font-bold text-sm md:text-base">Ativo</span>
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+                <Eye className="h-6 w-6 text-primary mb-2" />
+                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Visitas</span>
+                <span className="font-bold text-sm md:text-base">124</span>
               </div>
-              <div className="flex flex-col items-center text-center">
-                <div className="h-5 md:h-6 flex items-center mb-2">
-                  <Badge variant="outline" className="text-[9px] text-primary border-primary h-auto">Verificado</Badge>
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+                <div className="h-6 flex items-center mb-2">
+                  <Badge variant="outline" className="text-[9px] text-green-600 border-green-200 bg-green-50 h-auto font-black uppercase">Ativo</Badge>
                 </div>
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Vendedor</span>
-                <span className="font-bold text-sm md:text-base">Confiavel</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Estado</span>
+                <span className="font-bold text-sm md:text-base">Público</span>
               </div>
-              <div className="flex flex-col items-center text-center">
-                <MapPin className="h-5 w-5 md:h-6 md:w-6 text-accent mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Zona</span>
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+                <MapPin className="h-6 w-6 text-accent mb-2" />
+                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">País</span>
                 <span className="font-bold text-sm md:text-base">Angola</span>
               </div>
             </div>
 
-            <section className="space-y-4">
-              <h2 className="text-xl md:text-2xl font-bold font-headline border-b pb-2">Descrição da Propriedade</h2>
-              <p className="text-muted-foreground text-sm md:text-base leading-relaxed whitespace-pre-line">
-                {property.description}
+            <section className="space-y-4 bg-white p-8 rounded-[2rem] shadow-sm border">
+              <h2 className="text-xl md:text-2xl font-bold font-headline border-b pb-4 flex items-center gap-2">
+                <div className="h-2 w-8 bg-primary rounded-full"></div>
+                Descrição Completa
+              </h2>
+              <p className="text-muted-foreground text-sm md:text-base leading-relaxed whitespace-pre-line italic">
+                "{property.description}"
               </p>
-              <div className="pt-2">
-                <h3 className="font-bold mb-2 text-sm">Estado do Imóvel:</h3>
-                <Badge variant="secondary" className="text-xs md:text-sm px-3 py-1">{property.currentCondition}</Badge>
+              <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-muted/30 p-4 rounded-2xl">
+                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Condição Atual</h3>
+                  <Badge variant="secondary" className="text-xs md:text-sm px-3 py-1 bg-white border shadow-sm">{property.currentCondition}</Badge>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-2xl">
+                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Data de Publicação</h3>
+                  <div className="flex items-center gap-2 text-sm font-bold">
+                    <Calendar className="h-4 w-4 text-accent" />
+                    {property.createdAt ? new Date(property.createdAt).toLocaleDateString('pt-AO') : 'N/A'}
+                  </div>
+                </div>
               </div>
             </section>
 
-            <section className="bg-primary/5 p-6 md:p-8 rounded-3xl border border-primary/10 flex flex-col md:flex-row items-center gap-6 md:gap-8">
-              <div className="h-20 w-20 md:h-24 md:w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl md:text-4xl font-bold border-2 border-primary/20">
+            <section className="bg-primary p-8 rounded-[2.5rem] text-white flex flex-col md:flex-row items-center gap-8 shadow-2xl shadow-primary/30">
+              <div className="h-24 w-24 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white text-4xl font-black border border-white/30 rotate-3">
                 {property.sellerName?.charAt(0) || 'V'}
               </div>
               <div className="flex-1 space-y-2 text-center md:text-left">
-                <h3 className="text-xl md:text-2xl font-bold font-headline">{property.sellerName || 'Vendedor'}</h3>
-                <p className="text-muted-foreground text-sm">Agente responsável por este anúncio</p>
-                <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
-                  <Button className="bg-primary hover:bg-primary/90 gap-2 h-10 px-4 text-sm">
-                    <Phone className="h-4 w-4" /> {property.sellerPhone || 'Ver Telefone'}
-                  </Button>
-                  <Button variant="outline" className="gap-2 border-primary/30 text-primary h-10 px-4 text-sm">
-                    <Mail className="h-4 w-4" /> Enviar Mensagem
-                  </Button>
-                </div>
+                <h3 className="text-2xl md:text-3xl font-bold font-headline">{isOwner ? "Seu Perfil de Vendedor" : property.sellerName}</h3>
+                <p className="text-primary-foreground/80 text-sm">{isOwner ? "Você está visualizando como os seus clientes o veem." : "Agente responsável por este anúncio em Angola."}</p>
+                {!isOwner && (
+                  <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-4">
+                    <Button className="bg-white text-primary hover:bg-white/90 gap-2 h-12 px-6 rounded-xl font-bold">
+                      <Phone className="h-4 w-4" /> {property.sellerPhone || 'Ver Telefone'}
+                    </Button>
+                    <Button variant="outline" className="gap-2 border-white/30 text-white hover:bg-white/10 h-12 px-6 rounded-xl font-bold backdrop-blur-sm">
+                      <Mail className="h-4 w-4" /> Enviar Mensagem
+                    </Button>
+                  </div>
+                )}
               </div>
             </section>
           </div>
@@ -170,14 +260,16 @@ function PropertyDetailContent() {
         </div>
       </main>
 
-      <div className="md:hidden fixed bottom-[64px] left-0 right-0 bg-background/80 backdrop-blur-lg border-t p-4 z-40 flex gap-3">
-        <Button className="flex-1 bg-primary h-12 rounded-xl gap-2 font-bold shadow-lg">
-          <Phone className="h-4 w-4" /> Ligar
-        </Button>
-        <Button variant="outline" className="flex-1 border-primary text-primary h-12 rounded-xl font-bold">
-          Mensagem
-        </Button>
-      </div>
+      {!isOwner && (
+        <div className="md:hidden fixed bottom-[64px] left-0 right-0 bg-background/80 backdrop-blur-lg border-t p-4 z-40 flex gap-3">
+          <Button className="flex-1 bg-primary h-12 rounded-xl gap-2 font-bold shadow-lg">
+            <Phone className="h-4 w-4" /> Ligar
+          </Button>
+          <Button variant="outline" className="flex-1 border-primary text-primary h-12 rounded-xl font-bold">
+            Mensagem
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

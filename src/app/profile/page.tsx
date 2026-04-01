@@ -124,16 +124,16 @@ export default function ProfilePage() {
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
-            <button className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left">
+            <Link href="/my-properties" className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left group">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center"><FileText className="h-5 w-5 text-orange-600" /></div>
+                <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center group-hover:scale-110 transition-transform"><FileText className="h-5 w-5 text-orange-600" /></div>
                 <div className="space-y-0.5">
                   <span className="font-bold block">Meus Anúncios</span>
-                  <span className="text-xs text-muted-foreground">Gerir imóveis publicados</span>
+                  <span className="text-xs text-muted-foreground">Gerir os seus imóveis publicados</span>
                 </div>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </button>
+            </Link>
             <button onClick={handleSignOut} className="w-full flex items-center justify-between p-5 hover:bg-destructive/5 transition-colors text-left text-destructive">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center"><LogOut className="h-5 w-5" /></div>
