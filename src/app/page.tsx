@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Button } from '@/components/ui/button';
@@ -11,17 +13,48 @@ import { Property } from '@/types/property';
 
 export default function Home() {
   const db = useFirestore();
+  const [multiplier, setMultiplier] = useState(1);
+  const loaderRef = useRef<HTMLDivElement>(null);
 
-  // Buscar apenas os 6 imóveis mais recentes para o destaque
+  // Buscar imóveis publicados (limite aumentado para ter uma base para o loop)
   const featuredQuery = useMemoFirebase(() => {
     return query(
       collection(db, 'public_imoveis'), 
       where('isPublished', '==', true),
-      limit(6)
+      limit(20)
     );
   }, [db]);
 
   const { data: properties, isLoading } = useCollection<Property>(featuredQuery);
+
+  // Lógica de Scroll Infinito com Repetição
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isLoading && properties && properties.length > 0) {
+          // Quando atinge o fundo, aumenta o multiplicador para repetir a lista
+          setMultiplier((prev) => prev + 1);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loaderRef.current) {
+      observer.observe(loaderRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [isLoading, properties]);
+
+  // Criar a lista expandida (repetida) para o scroll infinito
+  const infiniteProperties = useMemo(() => {
+    if (!properties) return [];
+    const repeatedList = [];
+    for (let i = 0; i < multiplier; i++) {
+      repeatedList.push(...properties);
+    }
+    return repeatedList;
+  }, [properties, multiplier]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -108,28 +141,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured Properties */}
+      {/* Featured Properties with Infinite Scroll & Repeat */}
       <section className="py-12 md:py-20 bg-muted/30">
         <div className="container px-4 mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 gap-4">
             <div>
               <h2 className="text-2xl md:text-4xl font-bold font-headline text-primary">Novas Oportunidades</h2>
-              <p className="text-sm md:text-base text-muted-foreground">Os anúncios mais recentes na plataforma.</p>
+              <p className="text-sm md:text-base text-muted-foreground">Explora anúncios ilimitados para o teu futuro lar.</p>
             </div>
             <Link href="/properties" className="text-accent font-bold flex items-center gap-1 hover:underline">
               Ver todos <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          {isLoading ? (
+          {isLoading && multiplier === 1 ? (
             <div className="flex justify-center py-20">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-              {properties && properties.length > 0 ? (
-                properties.map(prop => (
-                  <PropertyCard key={prop.id} property={prop} />
+              {infiniteProperties.length > 0 ? (
+                infiniteProperties.map((prop, index) => (
+                  // Usamos index + ID para evitar colisão de chaves na repetição
+                  <PropertyCard key={`${prop.id}-${index}`} property={prop} />
                 ))
               ) : (
                 <div className="col-span-full text-center py-10 bg-white rounded-3xl border border-dashed">
@@ -138,6 +172,16 @@ export default function Home() {
               )}
             </div>
           )}
+
+          {/* Elemento sentinela para o Scroll Infinito */}
+          <div ref={loaderRef} className="h-20 flex items-center justify-center mt-10">
+            {infiniteProperties.length > 0 && (
+              <div className="flex flex-col items-center gap-2">
+                <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                <p className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Carregando mais oportunidades...</p>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
