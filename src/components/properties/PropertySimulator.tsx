@@ -67,6 +67,13 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
     setIsSubmitting(true);
     
+    // Mensagem detalhada para o vendedor e ADM
+    const detailedMessage = `PROPOSTA ESTRUTURADA:
+- Valor Real: ${formatCurrency(price)}
+- Entrada: ${formatCurrency(downPayment)}
+- Prazo: ${months} meses
+- Mensalidade: ${formatCurrency(monthlyPayment)}/mês`;
+
     addDocumentNonBlocking(collection(db, 'inqueritos'), {
       compradorId: user.uid,
       compradorNome: profile.nome,
@@ -74,7 +81,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       vendedorNome: property.sellerName,
       imovelId: property.id,
       imovelTitle: property.title,
-      mensagem: `Simulação: Entrada de ${formatCurrency(downPayment)} e ${months} parcelas de ${formatCurrency(monthlyPayment)}.`,
+      mensagem: detailedMessage,
       dataCriacao: new Date().toISOString(),
       status: 'Novo',
       tipo: 'Simulação'
@@ -83,7 +90,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
-      toast({ title: "Proposta Enviada!", description: "O LarAngola irá mediar o contacto." });
+      toast({ title: "Proposta Enviada!", description: "O LarAngola irá mediar o contacto após aceitação." });
     }, 1500);
   };
 
@@ -92,6 +99,10 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     
     setIsSubmitting(true);
 
+    const detailedMessage = `CONTRAPROPOSTA:
+- Valor Sugerido: ${formatCurrency(Number(counterProposal))}
+- (Aguarda negociação de condições de pagamento)`;
+
     addDocumentNonBlocking(collection(db, 'inqueritos'), {
       compradorId: user.uid,
       compradorNome: profile.nome,
@@ -99,7 +110,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       vendedorNome: property.sellerName,
       imovelId: property.id,
       imovelTitle: property.title,
-      mensagem: `Contraproposta sugerida: ${formatCurrency(Number(counterProposal))}.`,
+      mensagem: detailedMessage,
       dataCriacao: new Date().toISOString(),
       status: 'Novo',
       tipo: 'Contraproposta'
@@ -118,7 +129,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         <CardContent className="p-10 text-center space-y-6">
           <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
           <h3 className="text-2xl font-black text-green-700">Enviado com Sucesso!</h3>
-          <p className="text-xs text-green-600 font-medium leading-relaxed">A equipa LarAngola irá validar esta proposta e contactá-lo em breve.</p>
+          <p className="text-xs text-green-600 font-medium leading-relaxed">Aguarde que o vendedor aceite a proposta para iniciarmos a mediação LarAngola.</p>
           <Button variant="outline" className="w-full h-12 rounded-xl font-bold" onClick={() => setIsSubmitted(false)}>Nova Simulação</Button>
         </CardContent>
       </Card>
