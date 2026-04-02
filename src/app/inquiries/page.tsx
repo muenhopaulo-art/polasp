@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from '@/components/layout/Navbar';
@@ -142,18 +141,6 @@ export default function InquiriesPage() {
                                 "Aceitou a proposta! A nossa equipa de ADM já recebeu os seus dados e os do interessado para validar a documentação e agilizar a venda." : 
                                 "O vendedor aceitou! A nossa equipa ADM está agora a validar os documentos do espaço. Estimativa de conclusão: 3 a 5 dias úteis."
                               }
-                            </p>
-                          </div>
-                        </div>
-                      )}
-
-                      {isNew && isSeller && (
-                        <div className="bg-orange-50 border border-orange-100 p-5 rounded-2xl flex items-start gap-4">
-                          <Clock className="h-6 w-6 text-orange-500 shrink-0 mt-0.5" />
-                          <div className="space-y-1">
-                            <p className="text-sm font-black text-orange-800 uppercase tracking-tighter">Ação Necessária</p>
-                            <p className="text-[11px] text-orange-700 leading-relaxed">
-                              Analise as condições acima. Ao aceitar, o ADM LarAngola entra em cena para mediar o contacto e validar tudo com segurança.
                             </p>
                           </div>
                         </div>
