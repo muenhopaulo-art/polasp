@@ -5,7 +5,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Loader2, ChevronLeft, Calendar, ArrowRight, Building2, User, CheckCircle, Clock, ShieldCheck } from 'lucide-react';
+import { MessageCircle, Loader2, ChevronLeft, Calendar, ArrowRight, Building2, User, CheckCircle, Clock, ShieldCheck, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, or, doc } from 'firebase/firestore';
@@ -35,6 +35,17 @@ export default function InquiriesPage() {
     toast({
       title: "Proposta Aceite",
       description: "O LarAngola agora irá mediar a validação documental.",
+    });
+  };
+
+  const handleReject = (inquiryId: string) => {
+    updateDocumentNonBlocking(doc(db, 'inqueritos', inquiryId), {
+      status: 'Recusado'
+    });
+    toast({
+      title: "Proposta Recusada",
+      description: "A proposta foi marcada como recusada e o interessado será notificado.",
+      variant: "destructive"
     });
   };
 
@@ -78,6 +89,7 @@ export default function InquiriesPage() {
               inquiries.map((inq) => {
                 const isSeller = inq.vendedorId === user.uid;
                 const isAccepted = inq.status === 'Aceite' || inq.status === 'Validando';
+                const isRejected = inq.status === 'Recusado';
                 
                 return (
                   <Card key={inq.id} className="rounded-2xl border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
@@ -95,7 +107,8 @@ export default function InquiriesPage() {
                         </div>
                         <Badge className={
                           inq.status === 'Aceite' ? 'bg-green-500' : 
-                          inq.status === 'Validando' ? 'bg-blue-500' : 'bg-muted text-muted-foreground'
+                          inq.status === 'Validando' ? 'bg-blue-500' : 
+                          inq.status === 'Recusado' ? 'bg-red-500' : 'bg-muted text-muted-foreground'
                         }>
                           {inq.status}
                         </Badge>
@@ -119,6 +132,18 @@ export default function InquiriesPage() {
                         </div>
                       )}
 
+                      {isRejected && !isSeller && (
+                        <div className="bg-red-50 border border-red-100 p-4 rounded-xl flex items-start gap-3">
+                          <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-red-800">Proposta Recusada</p>
+                            <p className="text-[10px] text-red-600 leading-relaxed">
+                              Infelizmente o vendedor não aceitou esta proposta. Pode tentar enviar uma nova proposta com valores ou condições diferentes.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         <div className="flex items-center gap-4">
                           <span className="flex items-center gap-1">
@@ -133,9 +158,14 @@ export default function InquiriesPage() {
                         
                         <div className="flex gap-2">
                           {isSeller && inq.status === 'Novo' && (
-                            <Button size="sm" onClick={() => handleAccept(inq.id)} className="bg-green-600 hover:bg-green-700 gap-1 rounded-lg h-8">
-                              <CheckCircle className="h-3 w-3" /> Aceitar
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={() => handleAccept(inq.id)} className="bg-green-600 hover:bg-green-700 gap-1 rounded-lg h-8">
+                                <CheckCircle className="h-3 w-3" /> Aceitar
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => handleReject(inq.id)} className="text-red-600 border-red-200 hover:bg-red-50 gap-1 rounded-lg h-8">
+                                <XCircle className="h-3 w-3" /> Rejeitar
+                              </Button>
+                            </div>
                           )}
                           <Button asChild variant="link" className="p-0 h-auto text-primary gap-1">
                             <Link href={`/property-detail?id=${inq.imovelId}`}>
