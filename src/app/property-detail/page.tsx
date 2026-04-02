@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
@@ -271,7 +271,7 @@ function PropertyDetailContent() {
               </div>
               <div className="flex flex-col items-center text-center p-2 rounded-2xl">
                 <Badge variant="outline" className={`text-[9px] mb-2 ${isSold ? 'text-slate-400 border-slate-200 bg-slate-50' : inNegotiation ? 'text-orange-600 border-orange-200 bg-orange-50' : 'text-green-600 border-green-200 bg-green-50'}`}>
-                  {status === 'disponivel' ? 'Ativo' : status === 'negociacao' ? 'Em Negócio' : 'Vendido'}
+                  {property.status === 'disponivel' ? 'Ativo' : property.status === 'negociacao' ? 'Em Negócio' : 'Vendido'}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground uppercase font-black">Estado</span>
                 <span className="font-bold text-sm capitalize">{property.status}</span>
