@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -10,7 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Camera, Image as ImageIcon, Sparkles, Info, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Loader2, Camera, Image as ImageIcon, Sparkles, Info, CheckCircle2, AlertCircle, MessageSquare } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
@@ -30,7 +32,6 @@ export default function PublishPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   
   const [showCamera, setShowCamera] = useState(false);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -39,7 +40,7 @@ export default function PublishPage() {
     description: '',
     propertyType: 'terreno' as 'terreno' | 'casa inacabada' | 'casa acabada',
     location: '',
-    price: '', // Preço base pretendido pelo vendedor
+    price: '', 
     commissionStrategy: 'add_to_buyer' as 'add_to_buyer' | 'absorb_by_seller',
     allowNegotiation: true,
     size: '',
@@ -49,7 +50,6 @@ export default function PublishPage() {
     maxDuration: 12,
   });
 
-  // Cálculos de Transparência
   const basePrice = Number(formData.price) || 0;
   const commissionValue = (basePrice * APP_FEE_PERCENTAGE) / 100;
 
@@ -72,10 +72,8 @@ export default function PublishPage() {
   const getCameraPermission = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      setHasCameraPermission(true);
       if (videoRef.current) videoRef.current.srcObject = stream;
     } catch (error) {
-      setHasCameraPermission(false);
       toast({ variant: 'destructive', title: 'Acesso à Câmara Negado', description: 'Por favor, permita o acesso nas definições.' });
     }
   };
@@ -106,9 +104,7 @@ export default function PublishPage() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
+      reader.onloadend = () => setImagePreview(reader.result as string);
       reader.readAsDataURL(file);
     }
   };
@@ -153,11 +149,7 @@ export default function PublishPage() {
       updatedAt: new Date().toISOString(),
     });
 
-    toast({ 
-      title: "Anúncio Publicado!", 
-      description: "O seu imóvel já está visível para milhares de angolanos." 
-    });
-    
+    toast({ title: "Anúncio Publicado!", description: "O seu imóvel já está visível para milhares de angolanos." });
     setTimeout(() => router.push('/my-properties'), 2000);
   };
 
@@ -172,7 +164,6 @@ export default function PublishPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Secção de Imagens */}
             <Card className="rounded-[2rem] border-none shadow-xl overflow-hidden bg-white">
               <CardHeader>
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
@@ -220,7 +211,6 @@ export default function PublishPage() {
               </CardContent>
             </Card>
 
-            {/* Informações Básicas */}
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-8 space-y-6">
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -285,9 +275,8 @@ export default function PublishPage() {
               </div>
             </Card>
 
-            {/* Preço e Comissão (Transparência) */}
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-8 space-y-8">
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <Label className="text-xl font-black font-headline text-primary uppercase tracking-tighter block mb-4">Preço e Transparência</Label>
                 
                 <div className="space-y-2">
@@ -302,7 +291,24 @@ export default function PublishPage() {
                   />
                 </div>
 
-                <div className="space-y-4 pt-4">
+                <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 group">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm group-has-[:checked]:bg-primary/10 transition-colors">
+                      <MessageSquare className="h-5 w-5 text-slate-400 group-has-[:checked]:text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="negotiable" className="font-black text-sm uppercase cursor-pointer">Permitir Negociação</Label>
+                      <p className="text-[10px] text-muted-foreground font-medium">Os compradores podem enviar contrapropostas.</p>
+                    </div>
+                  </div>
+                  <Switch 
+                    id="negotiable" 
+                    checked={formData.allowNegotiation} 
+                    onCheckedChange={(checked) => setFormData(p => ({...p, allowNegotiation: checked}))}
+                  />
+                </div>
+
+                <div className="space-y-4 pt-2">
                   <Label className="font-bold">Estratégia de Taxa LarAngola (10%)</Label>
                   <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Label htmlFor="s1" className="flex flex-col gap-2 p-5 rounded-2xl border-2 border-muted cursor-pointer hover:bg-muted/10 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5">
@@ -318,7 +324,6 @@ export default function PublishPage() {
                   </RadioGroup>
                 </div>
 
-                {/* Simulador de Transparência */}
                 <div className="bg-primary/5 border border-primary/10 rounded-[2rem] p-6 space-y-4">
                   <div className="flex items-center gap-2 text-primary mb-2">
                     <Info className="h-4 w-4" />
@@ -342,7 +347,6 @@ export default function PublishPage() {
               </div>
             </Card>
 
-            {/* Modalidades de Pagamento */}
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-8 space-y-6">
               <div className="space-y-4">
                 <Label className="text-xl font-black font-headline text-primary uppercase tracking-tighter">Modalidades de Pagamento</Label>

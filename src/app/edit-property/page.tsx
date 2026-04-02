@@ -11,7 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Camera, Image as ImageIcon, Sparkles, Info, CheckCircle2, ChevronLeft, Save } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Loader2, Camera, Image as ImageIcon, Sparkles, Info, CheckCircle2, ChevronLeft, Save, MessageSquare } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
@@ -259,12 +260,30 @@ function EditPropertyContent() {
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-8 space-y-8">
               <Label className="text-xl font-black font-headline text-primary uppercase block">Preço e Comissões</Label>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="space-y-2">
                   <Label className="font-bold ml-1">Valor Base (AOA)</Label>
                   <Input type="number" required className="h-16 text-2xl font-black rounded-2xl bg-muted/20 border-none text-primary" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
                 </div>
-                <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 group">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm group-has-[:checked]:bg-primary/10 transition-colors">
+                      <MessageSquare className="h-5 w-5 text-slate-400 group-has-[:checked]:text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="negotiable-edit" className="font-black text-sm uppercase cursor-pointer">Permitir Negociação</Label>
+                      <p className="text-[10px] text-muted-foreground font-medium">Ativar ou desativar propostas externas.</p>
+                    </div>
+                  </div>
+                  <Switch 
+                    id="negotiable-edit" 
+                    checked={formData.allowNegotiation} 
+                    onCheckedChange={(checked) => setFormData(p => ({...p, allowNegotiation: checked}))}
+                  />
+                </div>
+
+                <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <Label htmlFor="s1" className="flex flex-col gap-2 p-5 rounded-2xl border-2 cursor-pointer hover:bg-muted/10 [&:has(:checked)]:border-primary">
                     <RadioGroupItem value="add_to_buyer" id="s1" className="sr-only" />
                     <span className="font-black text-sm uppercase">Somar ao Preço</span>
