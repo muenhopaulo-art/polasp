@@ -73,7 +73,12 @@ export default function AdminPanel() {
     if (newStatus === 'Validando') {
       updateDocumentNonBlocking(doc(db, 'public_imoveis', imovelId), { status: 'negociacao' });
     } else if (newStatus === 'Concluido') {
-      updateDocumentNonBlocking(doc(db, 'public_imoveis', imovelId), { status: 'vendido', isPublished: false });
+      // Quando concluído, o imóvel é marcado como vendido e retirado da plataforma (isPublished = false)
+      updateDocumentNonBlocking(doc(db, 'public_imoveis', imovelId), { 
+        status: 'vendido', 
+        isPublished: false,
+        updatedAt: new Date().toISOString()
+      });
     }
   };
 
@@ -111,7 +116,7 @@ export default function AdminPanel() {
             </div>
           </div>
           <Button asChild variant="ghost" className="text-slate-500 hover:text-red-600 rounded-xl gap-2 font-bold text-[10px] uppercase">
-            <Link href="/"><LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sair</span></Link>
+            <Link href="/"><LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sair do Painel</span></Link>
           </Button>
         </div>
       </header>
@@ -144,8 +149,7 @@ export default function AdminPanel() {
             ) : inquiries && inquiries.length > 0 ? (
               inquiries.map((inq) => {
                 const isReadyForAdmin = inq.status === 'Aceite' || inq.status === 'Validando' || inq.status === 'Concluido';
-                const isWaitingSeller = inq.status === 'Novo';
-
+                
                 return (
                   <Card key={inq.id} className={`rounded-[2rem] md:rounded-[2.5rem] border-slate-200 shadow-lg overflow-hidden bg-white border-l-[6px] md:border-l-8 ${isReadyForAdmin ? 'border-l-emerald-500' : 'border-l-slate-300 opacity-80'}`}>
                     <div className="p-6 md:p-8 flex flex-col lg:flex-row gap-8 lg:gap-10">

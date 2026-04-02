@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Phone, Mail, Calendar, MessageCircle, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
@@ -75,6 +75,8 @@ function PropertyDetailContent() {
 
   const isOwner = user?.uid === property.sellerId;
   const isFavorite = profile?.favoriteIds?.includes(property.id);
+  const isSold = property.status === 'vendido';
+  const inNegotiation = property.status === 'negociacao';
 
   const handleShare = async () => {
     setShareError(null);
@@ -174,14 +176,16 @@ function PropertyDetailContent() {
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div>
-                <h4 className="font-bold text-primary">Painel do Vendedor</h4>
+                <h4 className="font-bold text-primary">Painel do Vendedor {isSold && "(Vendido)"}</h4>
                 <p className="text-xs text-muted-foreground">Este anúncio é seu.</p>
               </div>
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto">
-              <Button asChild variant="outline" className="flex-1 md:flex-none gap-2 bg-white rounded-xl border-primary/20 text-primary">
-                <Link href={`/edit-property?id=${property.id}`}><Edit3 className="h-4 w-4" /> Editar Anúncio</Link>
-              </Button>
+              {!isSold && (
+                <Button asChild variant="outline" className="flex-1 md:flex-none gap-2 bg-white rounded-xl border-primary/20 text-primary">
+                  <Link href={`/edit-property?id=${property.id}`}><Edit3 className="h-4 w-4" /> Editar Anúncio</Link>
+                </Button>
+              )}
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" className="flex-1 md:flex-none gap-2 rounded-xl" disabled={isDeleting}>
@@ -207,10 +211,9 @@ function PropertyDetailContent() {
           <div className="space-y-2 w-full">
             <div className="flex flex-wrap gap-2 mb-2">
               <Badge className="bg-primary text-white capitalize">{property.type}</Badge>
-              {property.paymentTerms?.allowInstallments && <Badge className="bg-accent text-white">Parcelamento OK</Badge>}
-              <Badge variant="outline" className={property.allowNegotiation ? "border-green-500 text-green-600 bg-green-50" : "text-muted-foreground"}>
-                {property.allowNegotiation ? "Negociável" : "Preço Fixo"}
-              </Badge>
+              {isSold && <Badge className="bg-slate-900 text-white gap-1"><Lock className="h-3 w-3" /> VENDIDO</Badge>}
+              {inNegotiation && <Badge className="bg-orange-500 text-white gap-1"><Clock className="h-3 w-3" /> EM NEGOCIAÇÃO</Badge>}
+              {!isSold && !inNegotiation && property.paymentTerms?.allowInstallments && <Badge className="bg-accent text-white">Parcelamento OK</Badge>}
             </div>
             <h1 className="text-2xl md:text-4xl font-bold font-headline text-primary">{property.title}</h1>
             <div className="flex items-center text-muted-foreground text-sm">
@@ -232,11 +235,18 @@ function PropertyDetailContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 mb-8 md:mb-12">
-          <div className="md:col-span-3 relative rounded-[2rem] overflow-hidden shadow-xl aspect-video md:h-[550px] border-4 border-white">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 mb-8 md:mb-12 relative">
+          {isSold && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+              <div className="bg-slate-900/80 text-white px-10 py-4 rounded-2xl font-black text-3xl md:text-6xl border-8 border-white uppercase -rotate-12 shadow-2xl">
+                Vendido
+              </div>
+            </div>
+          )}
+          <div className={`md:col-span-3 relative rounded-[2rem] overflow-hidden shadow-xl aspect-video md:h-[550px] border-4 border-white ${isSold ? 'grayscale' : ''}`}>
             <img src={property.images[0]} className="w-full h-full object-cover" alt={property.title} />
           </div>
-          <div className="hidden md:flex flex-col gap-4">
+          <div className={`hidden md:flex flex-col gap-4 ${isSold ? 'grayscale opacity-50' : ''}`}>
             <div className="flex-1 relative rounded-2xl overflow-hidden border-4 border-white shadow-lg">
               <img src="https://picsum.photos/seed/pdetail1/400/300" className="w-full h-full object-cover" alt="Detail 1" />
             </div>
@@ -260,9 +270,11 @@ function PropertyDetailContent() {
                 <span className="font-bold text-sm">124</span>
               </div>
               <div className="flex flex-col items-center text-center p-2 rounded-2xl">
-                <Badge variant="outline" className="text-[9px] text-green-600 border-green-200 bg-green-50 mb-2">Ativo</Badge>
+                <Badge variant="outline" className={`text-[9px] mb-2 ${isSold ? 'text-slate-400 border-slate-200 bg-slate-50' : inNegotiation ? 'text-orange-600 border-orange-200 bg-orange-50' : 'text-green-600 border-green-200 bg-green-50'}`}>
+                  {status === 'disponivel' ? 'Ativo' : status === 'negociacao' ? 'Em Negócio' : 'Vendido'}
+                </Badge>
                 <span className="text-[10px] text-muted-foreground uppercase font-black">Estado</span>
-                <span className="font-bold text-sm">{property.status}</span>
+                <span className="font-bold text-sm capitalize">{property.status}</span>
               </div>
               <div className="flex flex-col items-center text-center p-2 rounded-2xl">
                 <MapPin className="h-6 w-6 text-accent mb-2" />

@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Send, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Send, AlertCircle, ShieldCheck, Lock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
@@ -26,8 +26,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const { user } = useUser();
   const db = useFirestore();
   
-  const { paymentTerms, price, allowNegotiation, sellerId } = property;
+  const { paymentTerms, price, allowNegotiation, sellerId, status } = property;
   const isOwner = user?.uid === sellerId;
+  const isAvailable = status === 'disponivel';
   const minDownPaymentValue = paymentTerms?.minDownPaymentValue || 0;
   
   const profileRef = useMemoFirebase(() => user ? doc(db, 'user_profiles', user.uid) : null, [db, user]);
@@ -55,7 +56,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestProposal = () => {
-    if (isOwner) {
+    if (isOwner || !isAvailable) {
       toast({ title: "Ação Inválida", variant: "destructive" });
       return;
     }
@@ -67,7 +68,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
     setIsSubmitting(true);
     
-    // Mensagem detalhada para o vendedor e ADM
     const detailedMessage = `PROPOSTA ESTRUTURADA:
 - Valor Real: ${formatCurrency(price)}
 - Entrada: ${formatCurrency(downPayment)}
@@ -95,7 +95,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleSendCounterProposal = () => {
-    if (isOwner || !user || !profile) return;
+    if (isOwner || !user || !profile || !isAvailable) return;
     
     setIsSubmitting(true);
 
@@ -122,6 +122,28 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       toast({ title: "Contraproposta Enviada!" });
     }, 1500);
   };
+
+  if (!isAvailable) {
+    return (
+      <Card className="border-orange-200 bg-orange-50 shadow-2xl rounded-[2.5rem] sticky top-24 overflow-hidden">
+        <div className="bg-orange-500 h-2 w-full" />
+        <CardContent className="p-8 md:p-10 text-center space-y-6">
+          <div className="h-16 w-16 bg-white rounded-3xl flex items-center justify-center mx-auto shadow-sm">
+            <Lock className="h-8 w-8 text-orange-500" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-xl md:text-2xl font-black text-orange-800 uppercase tracking-tighter">Imóvel Indisponível</h3>
+            <p className="text-[10px] md:text-xs text-orange-700 font-bold uppercase tracking-widest leading-relaxed">
+              {status === 'negociacao' ? 'Este imóvel encontra-se atualmente em processo de negociação ativa.' : 'Este imóvel já foi vendido e não aceita novas propostas.'}
+            </p>
+          </div>
+          <Button asChild variant="outline" className="w-full h-12 rounded-xl border-orange-300 text-orange-800 hover:bg-orange-100 font-black uppercase text-[10px] tracking-widest">
+            <Link href="/properties">Explorar Outros Imóveis</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (isSubmitted) {
     return (
