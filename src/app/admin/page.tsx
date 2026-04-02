@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -66,10 +67,8 @@ export default function AdminPanel() {
   };
 
   const handleStatusChange = (inquiryId: string, imovelId: string, newStatus: string) => {
-    // Atualiza o inquérito
     updateDocumentNonBlocking(doc(db, 'inqueritos', inquiryId), { status: newStatus });
     
-    // Se for validando ou concluído, o imóvel muda de estado para não aparecer nos outros
     if (newStatus === 'Validando') {
       updateDocumentNonBlocking(doc(db, 'public_imoveis', imovelId), { status: 'negociacao' });
     } else if (newStatus === 'Concluido') {
@@ -81,7 +80,7 @@ export default function AdminPanel() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50">
         <Loader2 className="h-10 w-10 text-red-600 animate-spin" />
-        <p className="text-slate-500 font-bold italic">Acedendo à consola de segurança...</p>
+        <p className="text-slate-500 font-bold italic">Acedendo à consola...</p>
       </div>
     );
   }
@@ -91,49 +90,46 @@ export default function AdminPanel() {
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 bg-slate-50">
         <AlertTriangle className="h-16 w-16 text-red-500" />
         <h1 className="text-2xl font-black uppercase tracking-tighter">Acesso Negado</h1>
-        <p className="text-slate-500 max-w-sm">Este terminal é restrito à equipa de mediação LarAngola.</p>
-        <Button asChild variant="outline" className="rounded-xl"><Link href="/">Voltar ao Início</Link></Button>
+        <p className="text-slate-500 max-w-sm">Este terminal é restrito à equipa LarAngola.</p>
+        <Button asChild variant="outline" className="rounded-xl"><Link href="/">Voltar</Link></Button>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-20">
-      {/* Admin Header - Clean & Professional */}
       <header className="border-b bg-white border-slate-200 sticky top-0 z-50 shadow-sm">
         <div className="container px-4 mx-auto h-20 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="h-10 w-10 bg-red-600 rounded-lg flex items-center justify-center shadow-md">
-              <ShieldAlert className="h-6 w-6 text-white" />
+          <div className="flex items-center gap-3 md:gap-4">
+            <div className="h-9 w-9 md:h-10 md:w-10 bg-red-600 rounded-lg flex items-center justify-center shadow-md shrink-0">
+              <ShieldAlert className="h-5 w-5 md:h-6 md:w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-sm font-black uppercase tracking-widest text-slate-900">LarAngola <span className="text-red-600">Business</span></h1>
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Terminal de Intermediação</p>
+              <h1 className="text-xs md:text-sm font-black uppercase tracking-widest text-slate-900">LarAngola <span className="text-red-600">Business</span></h1>
+              <p className="text-[8px] md:text-[10px] text-slate-400 uppercase font-bold">Intermediação</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" className="text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl gap-2 font-bold text-xs uppercase">
-              <Link href="/"><LogOut className="h-4 w-4" /> Sair do Painel</Link>
-            </Button>
-          </div>
+          <Button asChild variant="ghost" className="text-slate-500 hover:text-red-600 rounded-xl gap-2 font-bold text-[10px] uppercase">
+            <Link href="/"><LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sair</span></Link>
+          </Button>
         </div>
       </header>
 
-      <main className="container px-4 mx-auto pt-10">
-        <div className="max-w-6xl mx-auto space-y-10">
+      <main className="container px-4 mx-auto pt-8 md:pt-10">
+        <div className="max-w-6xl mx-auto space-y-8 md:space-y-10">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div className="space-y-1">
-              <h2 className="text-4xl font-black uppercase tracking-tighter text-slate-900">Processos de Mediação</h2>
-              <p className="text-slate-500 text-sm">Validando documentação e conectando proprietários.</p>
+              <h2 className="text-3xl md:text-4xl font-black uppercase tracking-tighter text-slate-900">Processos</h2>
+              <p className="text-slate-500 text-xs md:text-sm">Validando documentação e proprietários.</p>
             </div>
-            <div className="flex gap-4">
-              <div className="bg-white border border-slate-200 px-6 py-4 rounded-2xl text-center shadow-sm">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ativos</p>
-                <p className="text-2xl font-black text-slate-900">{inquiries?.length || 0}</p>
+            <div className="flex gap-2 md:gap-4 w-full md:w-auto">
+              <div className="flex-1 md:flex-none bg-white border border-slate-200 px-4 md:px-6 py-3 md:py-4 rounded-2xl text-center shadow-sm">
+                <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest">Ativos</p>
+                <p className="text-xl md:text-2xl font-black text-slate-900">{inquiries?.length || 0}</p>
               </div>
-              <div className="bg-red-50 border border-red-100 px-6 py-4 rounded-2xl text-center shadow-sm">
-                <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Pendentes</p>
-                <p className="text-2xl font-black text-red-600">{inquiries?.filter(i => i.status === 'Novo').length || 0}</p>
+              <div className="flex-1 md:flex-none bg-red-50 border border-red-100 px-4 md:px-6 py-3 md:py-4 rounded-2xl text-center shadow-sm">
+                <p className="text-[8px] md:text-[10px] font-black text-red-600 uppercase tracking-widest">Pendentes</p>
+                <p className="text-xl md:text-2xl font-black text-red-600">{inquiries?.filter(i => i.status === 'Novo').length || 0}</p>
               </div>
             </div>
           </div>
@@ -142,22 +138,22 @@ export default function AdminPanel() {
             {isInquiriesLoading ? (
               <div className="py-24 flex flex-col items-center justify-center gap-4 border-2 border-dashed border-slate-200 rounded-[3rem] bg-white">
                 <Loader2 className="h-10 w-10 animate-spin text-red-600" />
-                <p className="text-xs font-black uppercase tracking-widest text-slate-300">Sincronizando processos...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Sincronizando...</p>
               </div>
             ) : inquiries && inquiries.length > 0 ? (
               inquiries.map((inq) => (
-                <Card key={inq.id} className="rounded-[2.5rem] border-slate-200 shadow-xl overflow-hidden bg-white border-l-8 border-l-red-600">
-                  <div className="p-8 flex flex-col lg:flex-row gap-10">
-                    <div className="flex-1 space-y-8">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-black text-red-600 uppercase tracking-[0.3em]">Ref: {inq.imovelId.slice(0, 8)}</p>
-                          <h3 className="text-2xl font-black flex items-center gap-3 uppercase text-slate-900">
-                            <Building2 className="h-6 w-6 text-red-600" /> {inq.imovelTitle}
+                <Card key={inq.id} className="rounded-[2rem] md:rounded-[2.5rem] border-slate-200 shadow-lg overflow-hidden bg-white border-l-[6px] md:border-l-8 border-l-red-600">
+                  <div className="p-6 md:p-8 flex flex-col lg:flex-row gap-8 lg:gap-10">
+                    <div className="flex-1 space-y-6 md:space-y-8">
+                      <div className="flex justify-between items-start gap-4">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-[9px] font-black text-red-600 uppercase tracking-widest truncate">Ref: {inq.imovelId.slice(0, 8)}</p>
+                          <h3 className="text-lg md:text-2xl font-black flex items-center gap-2 md:gap-3 uppercase text-slate-900 truncate">
+                            <Building2 className="h-5 w-5 md:h-6 md:w-6 text-red-600 shrink-0" /> {inq.imovelTitle}
                           </h3>
                         </div>
                         <Badge className={`
-                          px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest
+                          px-3 md:px-4 py-1 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap
                           ${inq.status === 'Aceite' ? 'bg-emerald-500 text-white' : 
                             inq.status === 'Validando' ? 'bg-blue-600 text-white' : 
                             inq.status === 'Concluido' ? 'bg-slate-900 text-white' : 'bg-red-100 text-red-600'}
@@ -166,57 +162,57 @@ export default function AdminPanel() {
                         </Badge>
                       </div>
                       
-                      <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 border-dashed flex gap-4">
-                        <MessageSquare className="h-6 w-6 text-slate-300 shrink-0" />
-                        <p className="text-sm italic text-slate-600 leading-relaxed">"{inq.mensagem}"</p>
+                      <div className="bg-slate-50 p-4 md:p-6 rounded-2xl border border-slate-200 border-dashed flex gap-3 md:gap-4">
+                        <MessageSquare className="h-5 w-5 md:h-6 md:w-6 text-slate-300 shrink-0" />
+                        <p className="text-xs md:text-sm italic text-slate-600 leading-relaxed line-clamp-3">"{inq.mensagem}"</p>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
                         {/* Vendedor */}
-                        <div className="bg-slate-50 border border-slate-200 rounded-[2rem] p-8 space-y-6">
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl md:rounded-[2rem] p-5 md:p-8 space-y-4 md:space-y-6">
                           <div className="flex items-center justify-between">
-                            <span className="font-black text-[10px] uppercase tracking-widest text-slate-400">Proprietário</span>
-                            <UserCircle className="h-5 w-5 text-red-600" />
+                            <span className="font-black text-[9px] uppercase tracking-widest text-slate-400">Proprietário</span>
+                            <UserCircle className="h-4 w-4 md:h-5 md:w-5 text-red-600" />
                           </div>
-                          <p className="text-xl font-bold text-slate-900">{inq.vendedorNome}</p>
+                          <p className="text-base md:text-xl font-bold text-slate-900 truncate">{inq.vendedorNome}</p>
                           <div className="pt-2">
                             {contactMap[inq.vendedorId] ? (
-                              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 gap-3 h-14 rounded-2xl text-sm font-black shadow-lg shadow-emerald-900/10" asChild>
-                                <a href={`tel:${contactMap[inq.vendedorId]}`}><Phone className="h-5 w-5" /> Ligar: {contactMap[inq.vendedorId]}</a>
+                              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 gap-2 h-12 md:h-14 rounded-xl md:rounded-2xl text-xs md:text-sm font-black shadow-lg shadow-emerald-900/10" asChild>
+                                <a href={`tel:${contactMap[inq.vendedorId]}`}><Phone className="h-4 w-4" /> {contactMap[inq.vendedorId]}</a>
                               </Button>
                             ) : (
                               <Button 
                                 variant="outline" 
-                                className="w-full h-14 rounded-2xl border-slate-300 text-slate-600 hover:bg-slate-100 font-black uppercase text-xs tracking-widest" 
+                                className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-slate-300 text-slate-600 hover:bg-slate-100 font-black uppercase text-[10px] tracking-widest" 
                                 onClick={() => fetchContact(inq.vendedorId)}
                                 disabled={fetchingIds.has(inq.vendedorId)}
                               >
-                                {fetchingIds.has(inq.vendedorId) ? <Loader2 className="h-5 w-5 animate-spin" /> : "Ver Contacto Seguro"}
+                                {fetchingIds.has(inq.vendedorId) ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ver Contacto"}
                               </Button>
                             )}
                           </div>
                         </div>
 
                         {/* Comprador */}
-                        <div className="bg-slate-50 border border-slate-200 rounded-[2rem] p-8 space-y-6">
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl md:rounded-[2rem] p-5 md:p-8 space-y-4 md:space-y-6">
                           <div className="flex items-center justify-between">
-                            <span className="font-black text-[10px] uppercase tracking-widest text-slate-400">Interessado</span>
-                            <UserCircle className="h-5 w-5 text-blue-600" />
+                            <span className="font-black text-[9px] uppercase tracking-widest text-slate-400">Interessado</span>
+                            <UserCircle className="h-4 w-4 md:h-5 md:w-5 text-blue-600" />
                           </div>
-                          <p className="text-xl font-bold text-slate-900">{inq.compradorNome}</p>
+                          <p className="text-base md:text-xl font-bold text-slate-900 truncate">{inq.compradorNome}</p>
                           <div className="pt-2">
                             {contactMap[inq.compradorId] ? (
-                              <Button className="w-full bg-blue-600 hover:bg-blue-700 gap-3 h-14 rounded-2xl text-sm font-black shadow-lg shadow-blue-900/10" asChild>
-                                <a href={`tel:${contactMap[inq.compradorId]}`}><Phone className="h-5 w-5" /> Ligar: {contactMap[inq.compradorId]}</a>
+                              <Button className="w-full bg-blue-600 hover:bg-blue-700 gap-2 h-12 md:h-14 rounded-xl md:rounded-2xl text-xs md:text-sm font-black shadow-lg shadow-blue-900/10" asChild>
+                                <a href={`tel:${contactMap[inq.compradorId]}`}><Phone className="h-4 w-4" /> {contactMap[inq.compradorId]}</a>
                               </Button>
                             ) : (
                               <Button 
                                 variant="outline" 
-                                className="w-full h-14 rounded-2xl border-slate-300 text-slate-600 hover:bg-slate-100 font-black uppercase text-xs tracking-widest" 
+                                className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-slate-300 text-slate-600 hover:bg-slate-100 font-black uppercase text-[10px] tracking-widest" 
                                 onClick={() => fetchContact(inq.compradorId)}
                                 disabled={fetchingIds.has(inq.compradorId)}
                               >
-                                {fetchingIds.has(inq.compradorId) ? <Loader2 className="h-5 w-5 animate-spin" /> : "Ver Contacto Seguro"}
+                                {fetchingIds.has(inq.compradorId) ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ver Contacto"}
                               </Button>
                             )}
                           </div>
@@ -224,36 +220,33 @@ export default function AdminPanel() {
                       </div>
                     </div>
 
-                    <div className="lg:w-80 flex flex-col gap-4 justify-center border-t lg:border-t-0 lg:border-l border-slate-100 pt-8 lg:pt-0 lg:pl-10">
-                      <p className="text-[10px] font-black uppercase text-slate-400 mb-2 text-center tracking-[0.4em]">Gestão Documental</p>
+                    <div className="lg:w-80 flex flex-col gap-3 md:gap-4 justify-center border-t lg:border-t-0 lg:border-l border-slate-100 pt-6 lg:pt-0 lg:pl-10">
+                      <p className="text-[9px] font-black uppercase text-slate-400 mb-2 text-center tracking-widest">Ações de Gestão</p>
                       <Button 
                         onClick={() => handleStatusChange(inq.id, inq.imovelId, 'Validando')} 
-                        className="bg-red-600 hover:bg-red-700 text-white rounded-[1.5rem] h-16 font-black gap-3 shadow-lg shadow-red-900/20 text-sm uppercase tracking-widest"
+                        className="bg-red-600 hover:bg-red-700 text-white rounded-xl md:rounded-[1.5rem] h-14 md:h-16 font-black gap-2 md:gap-3 shadow-lg shadow-red-900/20 text-xs md:text-sm uppercase tracking-widest"
                         disabled={inq.status === 'Validando' || inq.status === 'Concluido'}
                       >
-                        <Clock className="h-5 w-5" /> Validar Terreno
+                        <Clock className="h-4 w-4 md:h-5 md:w-5" /> Validar Documento
                       </Button>
                       <Button 
                         onClick={() => handleStatusChange(inq.id, inq.imovelId, 'Concluido')} 
                         variant="outline"
-                        className="border-slate-300 text-slate-900 hover:bg-slate-900 hover:text-white rounded-[1.5rem] h-16 font-black gap-3 transition-all text-sm uppercase tracking-widest"
+                        className="border-slate-300 text-slate-900 hover:bg-slate-900 hover:text-white rounded-xl md:rounded-[1.5rem] h-14 md:h-16 font-black gap-2 md:gap-3 transition-all text-xs md:text-sm uppercase tracking-widest"
                         disabled={inq.status === 'Concluido'}
                       >
-                        <CheckCircle className="h-5 w-5" /> Finalizar Venda
+                        <CheckCircle className="h-4 w-4 md:h-5 md:w-5" /> Finalizar Venda
                       </Button>
-                      <div className="grid grid-cols-1 gap-2 mt-4 text-center">
-                        <p className="text-[9px] text-slate-400 font-bold">O imóvel ficará inativo para o público ao iniciar a validação.</p>
-                      </div>
                     </div>
                   </div>
                 </Card>
               ))
             ) : (
-              <div className="py-40 text-center space-y-6 bg-white rounded-[4rem] border-2 border-dashed border-slate-200">
-                <ShieldCheck className="h-20 w-20 mx-auto text-slate-100" />
-                <div className="space-y-2">
-                  <h2 className="text-2xl font-black uppercase text-slate-300">Sem Processos Ativos</h2>
-                  <p className="text-slate-400 text-sm">Aguardando que proprietários aceitem propostas.</p>
+              <div className="py-32 text-center space-y-6 bg-white rounded-[3rem] border-2 border-dashed border-slate-200 p-6">
+                <ShieldCheck className="h-16 w-16 mx-auto text-slate-100" />
+                <div className="space-y-1">
+                  <h2 className="text-xl font-black uppercase text-slate-300">Sem Processos Ativos</h2>
+                  <p className="text-slate-400 text-xs">Aguardando aceitação de propostas pelos proprietários.</p>
                 </div>
               </div>
             )}
