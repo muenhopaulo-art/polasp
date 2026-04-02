@@ -27,12 +27,14 @@ export default function PropertiesPage() {
   const [propertyType, setPropertyType] = useState(initialType);
 
   const propertiesQuery = useMemoFirebase(() => {
-    // Usar a coleção correta: 'public_imoveis'
     let q = collection(db, 'public_imoveis');
+    // Filtro essencial: Apenas publicados e DISPONÍVEIS
+    let baseQuery = query(q, where('isPublished', '==', true), where('status', '==', 'disponivel'));
+    
     if (propertyType !== 'todos') {
-      return query(q, where('type', '==', propertyType), where('isPublished', '==', true));
+      return query(baseQuery, where('type', '==', propertyType));
     }
-    return query(q, where('isPublished', '==', true));
+    return baseQuery;
   }, [db, propertyType]);
 
   const { data: properties, isLoading } = useCollection<Property>(propertiesQuery);
@@ -104,8 +106,8 @@ export default function PropertiesPage() {
                   <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mx-auto">
                     <MapPin className="h-10 w-10 text-muted-foreground" />
                   </div>
-                  <h3 className="text-xl font-bold">Nenhum imóvel encontrado</h3>
-                  <p className="text-muted-foreground">Tente ajustar seus filtros ou termos de pesquisa.</p>
+                  <h3 className="text-xl font-bold">Nenhum imóvel disponível</h3>
+                  <p className="text-muted-foreground">Todos os imóveis nesta categoria podem estar sob negociação no momento.</p>
                   <Button variant="link" onClick={() => {setSearchTerm(''); setPropertyType('todos');}}>
                     Limpar todos os filtros
                   </Button>

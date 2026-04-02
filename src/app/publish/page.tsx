@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -7,19 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
-import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { MapPin, Building2, LandPlot, Banknote, Sparkles, CheckCircle2, MessageCircle, Home, Loader2, Camera, X, RefreshCcw, Check } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 
 const APP_FEE_PERCENTAGE = 10;
-const MAX_IMAGE_SIZE_BYTES = 500 * 1024;
 
 export default function PublishPage() {
   const router = useRouter();
@@ -111,6 +105,7 @@ export default function PublishPage() {
       sizeInSquareMeters: Number(formData.size),
       currentCondition: formData.currentCondition,
       isPublished: true,
+      status: 'disponivel', // Novo imóvel começa disponível
       sellerId: user.uid,
       sellerName: user.displayName || 'Vendedor LarAngola',
       allowNegotiation: formData.allowNegotiation,

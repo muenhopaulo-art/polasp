@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -67,6 +66,7 @@
         "sizeInSquareMeters": { "type": "number" },
         "images": { "type": "array", "items": { "type": "string" } },
         "isPublished": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["disponivel", "negociacao", "vendido"] },
         "allowNegotiation": { "type": "boolean" },
         "paymentTerms": {
           "type": "object",
@@ -80,7 +80,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sellerId", "title", "description", "type", "price", "location", "isPublished"]
+      "required": ["sellerId", "title", "description", "type", "price", "location", "isPublished", "status"]
     },
     "Inquerito": {
       "$schema": "http://json-schema.org/draft-07/schema#",

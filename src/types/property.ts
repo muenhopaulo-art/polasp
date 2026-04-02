@@ -1,5 +1,5 @@
-
 export type PropertyType = 'terreno' | 'casa inacabada' | 'casa acabada';
+export type PropertyStatus = 'disponivel' | 'negociacao' | 'vendido';
 
 export interface PaymentTerms {
   fullPaymentOnly: boolean;
@@ -29,4 +29,6 @@ export interface Property {
   sellerId: string;
   sellerName: string;
   createdAt: string;
+  isPublished: boolean;
+  status: PropertyStatus;
 }

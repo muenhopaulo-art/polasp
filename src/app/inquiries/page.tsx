@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from '@/components/layout/Navbar';
@@ -28,13 +27,20 @@ export default function InquiriesPage() {
 
   const { data: inquiries, isLoading } = useCollection(inquiriesQuery);
 
-  const handleAccept = (inquiryId: string) => {
+  const handleAccept = (inquiryId: string, imovelId: string) => {
+    // Aceita a proposta
     updateDocumentNonBlocking(doc(db, 'inqueritos', inquiryId), {
       status: 'Aceite'
     });
+    
+    // Marca o imóvel como em negociação para sair da montra pública
+    updateDocumentNonBlocking(doc(db, 'public_imoveis', imovelId), {
+      status: 'negociacao'
+    });
+
     toast({
       title: "Proposta Aceite",
-      description: "O LarAngola agora irá mediar a validação documental.",
+      description: "O imóvel foi retirado da montra pública para negociação exclusiva.",
     });
   };
 
@@ -44,7 +50,7 @@ export default function InquiriesPage() {
     });
     toast({
       title: "Proposta Recusada",
-      description: "A proposta foi marcada como recusada e o interessado será notificado.",
+      description: "A proposta foi marcada como recusada.",
       variant: "destructive"
     });
   };
@@ -138,7 +144,7 @@ export default function InquiriesPage() {
                           <div className="space-y-1">
                             <p className="text-xs font-bold text-red-800">Proposta Recusada</p>
                             <p className="text-[10px] text-red-600 leading-relaxed">
-                              Infelizmente o vendedor não aceitou esta proposta. Pode tentar enviar uma nova proposta com valores ou condições diferentes.
+                              Infelizmente o vendedor não aceitou esta proposta.
                             </p>
                           </div>
                         </div>
@@ -159,7 +165,7 @@ export default function InquiriesPage() {
                         <div className="flex gap-2">
                           {isSeller && inq.status === 'Novo' && (
                             <div className="flex gap-2">
-                              <Button size="sm" onClick={() => handleAccept(inq.id)} className="bg-green-600 hover:bg-green-700 gap-1 rounded-lg h-8">
+                              <Button size="sm" onClick={() => handleAccept(inq.id, inq.imovelId)} className="bg-green-600 hover:bg-green-700 gap-1 rounded-lg h-8">
                                 <CheckCircle className="h-3 w-3" /> Aceitar
                               </Button>
                               <Button size="sm" variant="outline" onClick={() => handleReject(inq.id)} className="text-red-600 border-red-200 hover:bg-red-50 gap-1 rounded-lg h-8">

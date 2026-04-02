@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -16,11 +15,12 @@ export default function Home() {
   const [multiplier, setMultiplier] = useState(1);
   const loaderRef = useRef<HTMLDivElement>(null);
 
-  // Buscar imóveis publicados (limite aumentado para ter uma base para o loop)
+  // Buscar imóveis publicados e DISPONÍVEIS
   const featuredQuery = useMemoFirebase(() => {
     return query(
       collection(db, 'public_imoveis'), 
       where('isPublished', '==', true),
+      where('status', '==', 'disponivel'),
       limit(20)
     );
   }, [db]);
@@ -32,7 +32,6 @@ export default function Home() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && !isLoading && properties && properties.length > 0) {
-          // Quando atinge o fundo, aumenta o multiplicador para repetir a lista
           setMultiplier((prev) => prev + 1);
         }
       },
@@ -46,7 +45,6 @@ export default function Home() {
     return () => observer.disconnect();
   }, [isLoading, properties]);
 
-  // Criar a lista expandida (repetida) para o scroll infinito
   const infiniteProperties = useMemo(() => {
     if (!properties) return [];
     const repeatedList = [];
@@ -162,7 +160,6 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {infiniteProperties.length > 0 ? (
                 infiniteProperties.map((prop, index) => (
-                  // Usamos index + ID para evitar colisão de chaves na repetição
                   <PropertyCard key={`${prop.id}-${index}`} property={prop} />
                 ))
               ) : (
@@ -173,7 +170,6 @@ export default function Home() {
             </div>
           )}
 
-          {/* Elemento sentinela para o Scroll Infinito */}
           <div ref={loaderRef} className="h-20 flex items-center justify-center mt-10">
             {infiniteProperties.length > 0 && (
               <div className="flex flex-col items-center gap-2">
