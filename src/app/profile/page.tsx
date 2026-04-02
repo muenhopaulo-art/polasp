@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Settings, LogOut, FileText, Heart, Bell, ChevronRight, History, Phone, Loader2, User, Globe } from 'lucide-react';
+import { Settings, LogOut, FileText, Heart, Bell, ChevronRight, History, Phone, Loader2, User, Globe, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -25,7 +25,6 @@ export default function ProfilePage() {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
-  // Consulta para contar propostas (onde o usuário é comprador OU vendedor)
   const inquiriesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -83,23 +82,30 @@ export default function ProfilePage() {
       <main className="container px-4 mx-auto pt-8">
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row items-center gap-6 bg-card p-8 rounded-3xl shadow-sm border text-center md:text-left">
+          <div className="flex flex-col md:flex-row items-center gap-6 bg-card p-8 rounded-3xl shadow-sm border text-center md:text-left relative overflow-hidden">
+            {profile?.isAdmin && (
+              <div className="absolute top-0 right-0 bg-red-600 text-white text-[8px] font-black px-4 py-1 rotate-45 translate-x-4 -translate-y-2 uppercase tracking-widest shadow-lg">
+                Administrador
+              </div>
+            )}
             <Avatar className="h-24 w-24 border-4 border-primary/10">
               <AvatarImage src={`https://picsum.photos/seed/${user.uid}/200`} />
               <AvatarFallback>{profile?.nome?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-1">
-              <h1 className="text-3xl font-bold font-headline">{profile?.nome || 'Utilizador'}</h1>
+              <div className="flex items-center justify-center md:justify-start gap-2">
+                <h1 className="text-3xl font-bold font-headline">{profile?.nome || 'Utilizador'}</h1>
+                {profile?.isAdmin && <ShieldCheck className="h-5 w-5 text-red-500" />}
+              </div>
               <div className="flex flex-wrap justify-center md:justify-start gap-3 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {profile?.pais || 'Angola'}</span>
                 <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {profile?.numeroTelefone || 'N/A'}</span>
               </div>
               <div className="flex gap-2 mt-3 justify-center md:justify-start">
-                <Badge variant="secondary" className="bg-primary/10 text-primary border-none">Verificado</Badge>
-                <Badge variant="secondary" className="bg-accent/10 text-accent border-none">Membro Premium</Badge>
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-none">Perfil Verificado</Badge>
+                {profile?.isAdmin && <Badge variant="secondary" className="bg-red-50 text-red-600 border-red-100">ADM Plataforma</Badge>}
               </div>
             </div>
-            <Button variant="ghost" size="icon" className="rounded-full hidden md:flex"><Settings className="h-5 w-5" /></Button>
           </div>
 
           {/* Quick Stats */}
@@ -126,6 +132,18 @@ export default function ProfilePage() {
 
           {/* Menu Items */}
           <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
+            {profile?.isAdmin && (
+              <Link href="/admin" className="w-full flex items-center justify-between p-5 bg-red-50/50 hover:bg-red-50 border-b transition-colors text-left group">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-red-100 flex items-center justify-center group-hover:scale-110 transition-transform"><ShieldCheck className="h-5 w-5 text-red-600" /></div>
+                  <div className="space-y-0.5">
+                    <span className="font-bold block text-red-700">Painel de Mediação ADM</span>
+                    <span className="text-xs text-red-600/70">Aceder a contactos privados e validar documentos</span>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-red-400" />
+              </Link>
+            )}
             <button className="w-full flex items-center justify-between p-5 hover:bg-muted/50 border-b transition-colors text-left">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-blue-100 flex items-center justify-center"><Bell className="h-5 w-5 text-blue-600" /></div>

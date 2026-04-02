@@ -35,8 +35,8 @@ export function Navbar() {
             <PlusCircle className="h-4 w-4" /> Vender
           </Link>
           {profile?.isAdmin && (
-            <Link href="/admin" className="text-sm font-black text-red-500 hover:text-red-600 transition-colors flex items-center gap-1">
-              <ShieldCheck className="h-4 w-4" /> ADM
+            <Link href="/admin" className="text-sm font-black text-red-500 hover:text-red-600 transition-colors flex items-center gap-1 bg-red-50 px-3 py-1 rounded-full border border-red-100 animate-pulse">
+              <ShieldCheck className="h-4 w-4" /> PAINEL ADM
             </Link>
           )}
           {user ? (
@@ -60,9 +60,16 @@ export function Navbar() {
             </Button>
           )}
           {user && (
-            <Button asChild variant="ghost" size="icon" className="md:hidden">
-              <Link href="/profile"><User className="h-5 w-5" /></Link>
-            </Button>
+            <div className="flex items-center gap-2 md:hidden">
+              {profile?.isAdmin && (
+                <Button asChild variant="destructive" size="icon" className="rounded-full h-8 w-8">
+                  <Link href="/admin"><ShieldCheck className="h-4 w-4" /></Link>
+                </Button>
+              )}
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/profile"><User className="h-5 w-5" /></Link>
+              </Button>
+            </div>
           )}
         </div>
       </div>
