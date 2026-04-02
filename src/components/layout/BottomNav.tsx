@@ -11,6 +11,11 @@ export function BottomNav() {
   const pathname = usePathname();
   const { user } = useUser();
 
+  // Hide BottomNav on admin pages
+  if (pathname.startsWith('/admin')) {
+    return null;
+  }
+
   const navItems = [
     { label: 'Início', href: '/', icon: Home },
     { label: 'Buscar', href: '/properties', icon: Search },
