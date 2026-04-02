@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserPlus, Mail, Lock, User, Globe, Phone, Loader2, AlertCircle } from 'lucide-react';
+import { UserPlus, Lock, User, Globe, Phone, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore, initiateEmailSignUp, setDocumentNonBlocking } from '@/firebase';
@@ -21,7 +22,6 @@ export default function RegisterPage() {
   
   const [formData, setFormData] = useState({
     nome: '',
-    email: '',
     password: '',
     pais: 'Angola',
     numeroTelefone: ''
@@ -36,9 +36,9 @@ export default function RegisterPage() {
       let message = "Erro ao criar conta. Tente novamente.";
       
       if (errorCode === 'auth/email-already-in-use') {
-        message = "Este email já está registado.";
+        message = "Este número de telefone já está registado.";
       } else if (errorCode === 'auth/invalid-email') {
-        message = "Email inválido.";
+        message = "Formato de telefone inválido.";
       } else if (errorCode === 'auth/weak-password') {
         message = "A palavra-passe deve ter pelo menos 6 caracteres.";
       }
@@ -60,7 +60,11 @@ export default function RegisterPage() {
     setIsLoading(true);
     setError(null);
     
-    initiateEmailSignUp(auth, formData.email, formData.password);
+    // Normalizar telefone (remover espaços e criar email sintético para o Firebase Auth)
+    const normalizedPhone = formData.numeroTelefone.replace(/\s+/g, '');
+    const syntheticEmail = `${normalizedPhone}@larangola.ao`;
+    
+    initiateEmailSignUp(auth, syntheticEmail, formData.password);
     
     const unsubscribe = auth.onAuthStateChanged((user) => {
       if (user) {
@@ -68,7 +72,7 @@ export default function RegisterPage() {
           id: user.uid,
           nome: formData.nome,
           pais: formData.pais,
-          numeroTelefone: formData.numeroTelefone,
+          numeroTelefone: normalizedPhone,
           dataRegistro: new Date().toISOString()
         };
         
@@ -150,27 +154,13 @@ export default function RegisterPage() {
                       <Input 
                         id="phone" 
                         placeholder="923..." 
+                        type="tel"
                         required 
                         className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
                         value={formData.numeroTelefone}
                         onChange={(e) => setFormData(prev => ({ ...prev, numeroTelefone: e.target.value }))}
                       />
                     </div>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="email" className="font-bold text-muted-foreground ml-1">Email</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                    <Input 
-                      id="email" 
-                      type="email" 
-                      placeholder="seu@email.ao" 
-                      required 
-                      className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
-                      value={formData.email}
-                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    />
                   </div>
                 </div>
                 <div className="space-y-1">
