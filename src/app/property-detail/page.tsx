@@ -13,6 +13,7 @@ import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocki
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
 import { toast } from '@/hooks/use-toast';
+import Link from 'next/link';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,8 +92,6 @@ function PropertyDetailContent() {
       }
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;
-      
-      // If permission denied or restricted environment
       try {
         await navigator.clipboard.writeText(window.location.href);
         toast({
@@ -100,7 +99,7 @@ function PropertyDetailContent() {
           description: "O navegador bloqueou a partilha nativa, mas copiámos o link para si.",
         });
       } catch (clipboardErr) {
-        setShareError("O navegador bloqueou a partilha e o acesso à área de transferência. Por favor, permita estas permissões nas definições do site.");
+        setShareError("O navegador bloqueou a partilha e o acesso à área de transferência.");
       }
     }
   };
@@ -146,10 +145,7 @@ function PropertyDetailContent() {
       router.push('/my-properties');
     } catch (error) {
       setIsDeleting(false);
-      toast({
-        title: "Erro ao remover",
-        variant: "destructive",
-      });
+      toast({ title: "Erro ao remover", variant: "destructive" });
     }
   };
 
@@ -164,12 +160,10 @@ function PropertyDetailContent() {
       
       <main className="container px-4 mx-auto pt-6 md:pt-8">
         {shareError && (
-          <Alert variant="destructive" className="mb-6 rounded-2xl border-destructive/20 bg-destructive/5">
+          <Alert variant="destructive" className="mb-6 rounded-2xl">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle className="font-bold">Permissão de Partilha Bloqueada</AlertTitle>
-            <AlertDescription className="text-xs">
-              {shareError} <button onClick={() => window.location.reload()} className="underline font-bold">Recarregar página para tentar novamente.</button>
-            </AlertDescription>
+            <AlertTitle className="font-bold">Aviso</AlertTitle>
+            <AlertDescription className="text-xs">{shareError}</AlertDescription>
           </Alert>
         )}
 
@@ -181,32 +175,27 @@ function PropertyDetailContent() {
               </div>
               <div>
                 <h4 className="font-bold text-primary">Painel do Vendedor</h4>
-                <p className="text-xs text-muted-foreground">Este anúncio é seu. Gerencie-o abaixo.</p>
+                <p className="text-xs text-muted-foreground">Este anúncio é seu.</p>
               </div>
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto">
-              <Button variant="outline" className="flex-1 md:flex-none gap-2 bg-white rounded-xl border-primary/20 text-primary">
-                <Edit3 className="h-4 w-4" /> Editar
+              <Button asChild variant="outline" className="flex-1 md:flex-none gap-2 bg-white rounded-xl border-primary/20 text-primary">
+                <Link href={`/edit-property?id=${property.id}`}><Edit3 className="h-4 w-4" /> Editar Anúncio</Link>
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="flex-1 md:flex-none gap-2 rounded-xl shadow-lg" disabled={isDeleting}>
+                  <Button variant="destructive" className="flex-1 md:flex-none gap-2 rounded-xl" disabled={isDeleting}>
                     {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Eliminar
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-3xl">
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Esta ação não pode ser desfeita. Isso excluirá permanentemente o anúncio
-                      "<strong>{property.title}</strong>".
-                    </AlertDialogDescription>
+                    <AlertDialogTitle>Eliminar Anúncio?</AlertDialogTitle>
+                    <AlertDialogDescription>Esta ação é irreversível.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 rounded-xl">
-                      Sim, Eliminar Anúncio
-                    </AlertDialogAction>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive rounded-xl">Sim, Eliminar</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -218,18 +207,10 @@ function PropertyDetailContent() {
           <div className="space-y-2 w-full">
             <div className="flex flex-wrap gap-2 mb-2">
               <Badge className="bg-primary text-white capitalize">{property.type}</Badge>
-              {property.paymentTerms?.allowInstallments && (
-                <Badge className="bg-accent text-white">Parcelamento OK</Badge>
-              )}
-              {property.allowNegotiation ? (
-                <Badge variant="outline" className="border-green-500 text-green-600 font-bold bg-green-50">
-                  <MessageCircle className="h-3 w-3 mr-1" /> Negociável
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="border-muted-foreground text-muted-foreground font-bold">
-                  Preço Fixo
-                </Badge>
-              )}
+              {property.paymentTerms?.allowInstallments && <Badge className="bg-accent text-white">Parcelamento OK</Badge>}
+              <Badge variant="outline" className={property.allowNegotiation ? "border-green-500 text-green-600 bg-green-50" : "text-muted-foreground"}>
+                {property.allowNegotiation ? "Negociável" : "Preço Fixo"}
+              </Badge>
             </div>
             <h1 className="text-2xl md:text-4xl font-bold font-headline text-primary">{property.title}</h1>
             <div className="flex items-center text-muted-foreground text-sm">
@@ -237,25 +218,10 @@ function PropertyDetailContent() {
               {property.location}
             </div>
           </div>
-          
           <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3">
             <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="rounded-full h-10 w-10 bg-white shadow-sm hover:text-primary transition-colors"
-                onClick={handleShare}
-                title="Partilhar"
-              >
-                <Share2 className="h-4 w-4" />
-              </Button>
-              <Button 
-                variant={isFavorite ? "default" : "outline"} 
-                size="icon" 
-                onClick={handleFavoriteToggle}
-                disabled={isFavoriting || isOwner}
-                className={`rounded-full h-10 w-10 shadow-sm transition-all ${isFavorite ? 'bg-accent text-white' : 'bg-white'}`}
-              >
+              <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white" onClick={handleShare}><Share2 className="h-4 w-4" /></Button>
+              <Button variant={isFavorite ? "default" : "outline"} size="icon" onClick={handleFavoriteToggle} disabled={isFavoriting || isOwner} className={`rounded-full h-10 w-10 ${isFavorite ? 'bg-accent text-white' : 'bg-white'}`}>
                 {isFavoriting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />}
               </Button>
             </div>
@@ -267,7 +233,7 @@ function PropertyDetailContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 mb-8 md:mb-12">
-          <div className="md:col-span-3 relative rounded-2xl md:rounded-[2rem] overflow-hidden shadow-xl aspect-video md:aspect-auto md:h-[550px] border-4 border-white">
+          <div className="md:col-span-3 relative rounded-[2rem] overflow-hidden shadow-xl aspect-video md:h-[550px] border-4 border-white">
             <img src={property.images[0]} className="w-full h-full object-cover" alt={property.title} />
           </div>
           <div className="hidden md:flex flex-col gap-4">
@@ -282,102 +248,56 @@ function PropertyDetailContent() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
           <div className="lg:col-span-2 space-y-8 md:space-y-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 bg-white p-6 rounded-[2rem] border shadow-xl">
-              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-6 rounded-[2rem] border shadow-xl">
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl">
                 <Maximize2 className="h-6 w-6 text-accent mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Área Total</span>
-                <span className="font-bold text-sm md:text-base">{property.sizeInSquareMeters} m²</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-black">Área</span>
+                <span className="font-bold text-sm">{property.sizeInSquareMeters} m²</span>
               </div>
-              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl">
                 <Eye className="h-6 w-6 text-primary mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Visitas</span>
-                <span className="font-bold text-sm md:text-base">124</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-black">Visitas</span>
+                <span className="font-bold text-sm">124</span>
               </div>
-              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
-                <div className="h-6 flex items-center mb-2">
-                  <Badge variant="outline" className="text-[9px] text-green-600 border-green-200 bg-green-50 h-auto font-black uppercase">Ativo</Badge>
-                </div>
-                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Estado</span>
-                <span className="font-bold text-sm md:text-base">Público</span>
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl">
+                <Badge variant="outline" className="text-[9px] text-green-600 border-green-200 bg-green-50 mb-2">Ativo</Badge>
+                <span className="text-[10px] text-muted-foreground uppercase font-black">Estado</span>
+                <span className="font-bold text-sm">{property.status}</span>
               </div>
-              <div className="flex flex-col items-center text-center p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+              <div className="flex flex-col items-center text-center p-2 rounded-2xl">
                 <MapPin className="h-6 w-6 text-accent mb-2" />
-                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">País</span>
-                <span className="font-bold text-sm md:text-base">Angola</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-black">Local</span>
+                <span className="font-bold text-sm">Angola</span>
               </div>
             </div>
 
             <section className="space-y-4 bg-white p-8 rounded-[2rem] shadow-sm border">
-              <h2 className="text-xl md:text-2xl font-bold font-headline border-b pb-4 flex items-center gap-2">
-                <div className="h-2 w-8 bg-primary rounded-full"></div>
-                Descrição Completa
-              </h2>
-              <p className="text-muted-foreground text-sm md:text-base leading-relaxed whitespace-pre-line italic">
-                "{property.description}"
-              </p>
+              <h2 className="text-xl font-bold font-headline border-b pb-4">Descrição Completa</h2>
+              <p className="text-muted-foreground text-sm md:text-base leading-relaxed whitespace-pre-line">"{property.description}"</p>
               <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-muted/30 p-4 rounded-2xl">
-                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Condição Atual</h3>
-                  <Badge variant="secondary" className="text-xs md:text-sm px-3 py-1 bg-white border shadow-sm">{property.currentCondition}</Badge>
+                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Condição</h3>
+                  <Badge variant="secondary" className="bg-white border">{property.currentCondition}</Badge>
                 </div>
                 <div className="bg-muted/30 p-4 rounded-2xl">
-                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Data de Publicação</h3>
-                  <div className="flex items-center gap-2 text-sm font-bold">
-                    <Calendar className="h-4 w-4 text-accent" />
-                    {property.createdAt ? new Date(property.createdAt).toLocaleDateString('pt-AO') : 'N/A'}
-                  </div>
+                  <h3 className="font-black uppercase text-[10px] mb-2 text-primary">Publicado em</h3>
+                  <div className="flex items-center gap-2 text-sm font-bold"><Calendar className="h-4 w-4 text-accent" /> {property.createdAt ? new Date(property.createdAt).toLocaleDateString('pt-AO') : 'N/A'}</div>
                 </div>
-              </div>
-            </section>
-
-            <section className="bg-primary p-8 rounded-[2.5rem] text-white flex flex-col md:flex-row items-center gap-8 shadow-2xl shadow-primary/30">
-              <div className="h-24 w-24 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white text-4xl font-black border border-white/30 rotate-3">
-                {property.sellerName?.charAt(0) || 'V'}
-              </div>
-              <div className="flex-1 space-y-2 text-center md:text-left">
-                <h3 className="text-2xl md:text-3xl font-bold font-headline">{isOwner ? "Seu Perfil de Vendedor" : property.sellerName}</h3>
-                <p className="text-primary-foreground/80 text-sm">{isOwner ? "Você está visualizando como os seus clientes o veem." : "Agente responsável por este anúncio em Angola."}</p>
-                {!isOwner && (
-                  <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-4">
-                    <Button className="bg-white text-primary hover:bg-white/90 gap-2 h-12 px-6 rounded-xl font-bold">
-                      <Phone className="h-4 w-4" /> {property.sellerPhone || 'Ver Telefone'}
-                    </Button>
-                    <Button variant="outline" className="gap-2 border-white/30 text-white hover:bg-white/10 h-12 px-6 rounded-xl font-bold backdrop-blur-sm">
-                      <Mail className="h-4 w-4" /> Enviar Mensagem
-                    </Button>
-                  </div>
-                )}
               </div>
             </section>
           </div>
-
           <div className="lg:col-span-1">
             <PropertySimulator property={property} />
           </div>
         </div>
       </main>
-
-      {!isOwner && (
-        <div className="md:hidden fixed bottom-[64px] left-0 right-0 bg-background/80 backdrop-blur-lg border-t p-4 z-40 flex gap-3">
-          <Button className="flex-1 bg-primary h-12 rounded-xl gap-2 font-bold shadow-lg">
-            <Phone className="h-4 w-4" /> Ligar
-          </Button>
-          <Button variant="outline" className="flex-1 border-primary text-primary h-12 rounded-xl font-bold">
-            Mensagem
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
 
 export default function PropertyDetailPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    }>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}>
       <PropertyDetailContent />
     </Suspense>
   );
