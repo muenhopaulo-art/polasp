@@ -1,9 +1,10 @@
+
 export type PropertyType = 'terreno' | 'casa inacabada' | 'casa acabada';
 
 export interface PaymentTerms {
   fullPaymentOnly: boolean;
   allowInstallments: boolean;
-  minDownPaymentValue: number; // Alterado de porcentagem para valor fixo
+  minDownPaymentValue: number;
   maxDurationMonths: number;
 }
 
@@ -15,18 +16,17 @@ export interface Property {
   description: string;
   type: PropertyType;
   location: string;
-  basePrice: number; // Preço definido pelo vendedor
-  finalPrice: number; // Preço que o comprador vê (com ou sem taxa adicionada)
+  basePrice: number;
+  finalPrice: number;
   commissionStrategy: CommissionStrategy;
-  price: number; // Mantido por compatibilidade, será igual ao finalPrice
+  price: number;
   sizeInSquareMeters: number;
   images: string[];
   amenities: string[];
   currentCondition: string;
   paymentTerms: PaymentTerms;
-  allowNegotiation: boolean; // Se o vendedor permite negociar o preço
+  allowNegotiation: boolean;
   sellerId: string;
   sellerName: string;
-  sellerPhone: string;
   createdAt: string;
 }

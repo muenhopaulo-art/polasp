@@ -4,12 +4,17 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, User, LogIn } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { PlusCircle, Search, User, LogIn, ShieldCheck } from 'lucide-react';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export function Navbar() {
   const pathname = usePathname();
   const { user } = useUser();
+  const db = useFirestore();
+
+  const profileRef = useMemoFirebase(() => user ? doc(db, 'user_profiles', user.uid) : null, [db, user]);
+  const { data: profile } = useDoc(profileRef);
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -29,6 +34,11 @@ export function Navbar() {
           <Link href="/publish" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
             <PlusCircle className="h-4 w-4" /> Vender
           </Link>
+          {profile?.isAdmin && (
+            <Link href="/admin" className="text-sm font-black text-red-500 hover:text-red-600 transition-colors flex items-center gap-1">
+              <ShieldCheck className="h-4 w-4" /> ADM
+            </Link>
+          )}
           {user ? (
             <Link href="/profile" className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
               <User className="h-4 w-4" /> Minha Conta

@@ -23,6 +23,10 @@
           "type": "string",
           "description": "Contact phone number of the user."
         },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Flag to identify if the user is an administrator."
+        },
         "dataRegistro": {
           "type": "string",
           "description": "The timestamp when the user registered.",
@@ -51,7 +55,6 @@
         "id": { "type": "string" },
         "sellerId": { "type": "string" },
         "sellerName": { "type": "string" },
-        "sellerPhone": { "type": "string" },
         "title": { "type": "string" },
         "description": { "type": "string" },
         "type": { "type": "string", "enum": ["terreno", "casa inacabada", "casa acabada"] },
@@ -87,12 +90,14 @@
       "properties": {
         "id": { "type": "string" },
         "compradorId": { "type": "string" },
+        "compradorNome": { "type": "string" },
         "vendedorId": { "type": "string" },
+        "vendedorNome": { "type": "string" },
         "imovelId": { "type": "string" },
         "imovelTitle": { "type": "string" },
         "mensagem": { "type": "string" },
         "dataCriacao": { "type": "string", "format": "date-time" },
-        "status": { "type": "string" },
+        "status": { "type": "string", "enum": ["Novo", "Aceite", "Validando", "Concluido", "Recusado"] },
         "tipo": { "type": "string" }
       },
       "required": ["compradorId", "vendedorId", "imovelId", "mensagem", "dataCriacao", "status"]

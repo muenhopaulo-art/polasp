@@ -5,10 +5,11 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Loader2, ChevronLeft, Calendar, ArrowRight, Building2, User } from 'lucide-react';
+import { MessageCircle, Loader2, ChevronLeft, Calendar, ArrowRight, Building2, User, CheckCircle, Clock, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, or, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, or, doc } from 'firebase/firestore';
+import { toast } from '@/hooks/use-toast';
 
 export default function InquiriesPage() {
   const { user, isUserLoading } = useUser();
@@ -26,6 +27,16 @@ export default function InquiriesPage() {
   }, [db, user]);
 
   const { data: inquiries, isLoading } = useCollection(inquiriesQuery);
+
+  const handleAccept = (inquiryId: string) => {
+    updateDocumentNonBlocking(doc(db, 'inqueritos', inquiryId), {
+      status: 'Aceite'
+    });
+    toast({
+      title: "Proposta Aceite",
+      description: "O LarAngola agora irá mediar a validação documental.",
+    });
+  };
 
   if (isUserLoading || isLoading) {
     return (
@@ -58,14 +69,16 @@ export default function InquiriesPage() {
             <Button asChild variant="ghost" className="pl-0 text-muted-foreground hover:text-primary gap-1">
               <Link href="/profile"><ChevronLeft className="h-4 w-4" /> Voltar ao Perfil</Link>
             </Button>
-            <h1 className="text-3xl font-black font-headline text-primary uppercase tracking-tighter">Propostas e Mensagens</h1>
-            <p className="text-muted-foreground">Acompanhe as suas negociações como comprador ou vendedor.</p>
+            <h1 className="text-3xl font-black font-headline text-primary uppercase tracking-tighter">Negociações</h1>
+            <p className="text-muted-foreground">Acompanhe as propostas enviadas e recebidas.</p>
           </div>
 
           <div className="space-y-4">
             {inquiries && inquiries.length > 0 ? (
               inquiries.map((inq) => {
                 const isSeller = inq.vendedorId === user.uid;
+                const isAccepted = inq.status === 'Aceite' || inq.status === 'Validando';
+                
                 return (
                   <Card key={inq.id} className="rounded-2xl border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 w-full ${isSeller ? 'bg-orange-500' : 'bg-blue-500'}`} />
@@ -80,7 +93,10 @@ export default function InquiriesPage() {
                             {inq.imovelTitle || 'Imóvel no LarAngola'}
                           </CardTitle>
                         </div>
-                        <Badge className={inq.status === 'Novo' ? 'bg-green-500' : 'bg-muted text-muted-foreground'}>
+                        <Badge className={
+                          inq.status === 'Aceite' ? 'bg-green-500' : 
+                          inq.status === 'Validando' ? 'bg-blue-500' : 'bg-muted text-muted-foreground'
+                        }>
                           {inq.status}
                         </Badge>
                       </div>
@@ -89,6 +105,20 @@ export default function InquiriesPage() {
                       <div className="bg-muted/30 p-4 rounded-xl border italic text-sm text-muted-foreground">
                         "{inq.mensagem}"
                       </div>
+
+                      {isAccepted && !isSeller && (
+                        <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-start gap-3 animate-in fade-in zoom-in-95">
+                          <ShieldCheck className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-blue-800">Intermediação LarAngola Ativa</p>
+                            <p className="text-[10px] text-blue-600 leading-relaxed">
+                              O vendedor aceitou a sua proposta! A nossa equipa está agora a <strong>validar a documentação do espaço</strong>. 
+                              Estimativa de conclusão: 3 a 5 dias úteis.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         <div className="flex items-center gap-4">
                           <span className="flex items-center gap-1">
@@ -97,14 +127,22 @@ export default function InquiriesPage() {
                           </span>
                           <span className="flex items-center gap-1">
                             <User className="h-3 w-3" />
-                            {isSeller ? 'Recebida de Cliente' : 'Enviada ao Vendedor'}
+                            {isSeller ? `De: ${inq.compradorNome || 'Interessado'}` : `Para: ${inq.vendedorNome || 'Vendedor'}`}
                           </span>
                         </div>
-                        <Button asChild variant="link" className="p-0 h-auto text-primary gap-1">
-                          <Link href={`/property-detail?id=${inq.imovelId}`}>
-                            Ver Imóvel <ArrowRight className="h-3 w-3" />
-                          </Link>
-                        </Button>
+                        
+                        <div className="flex gap-2">
+                          {isSeller && inq.status === 'Novo' && (
+                            <Button size="sm" onClick={() => handleAccept(inq.id)} className="bg-green-600 hover:bg-green-700 gap-1 rounded-lg h-8">
+                              <CheckCircle className="h-3 w-3" /> Aceitar
+                            </Button>
+                          )}
+                          <Button asChild variant="link" className="p-0 h-auto text-primary gap-1">
+                            <Link href={`/property-detail?id=${inq.imovelId}`}>
+                              Ver Imóvel <ArrowRight className="h-3 w-3" />
+                            </Link>
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>

@@ -13,27 +13,30 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/user_profiles/$(request.auth.uid)).data.isAdmin == true;
+    }
+
     // --- Collection Rules ---
 
     match /user_profiles/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /public_imoveis/{imovelId} {
       allow read: if true;
-      // Simplificado para permitir criação por qualquer usuário logado
       allow create: if isSignedIn();
-      // Apenas o dono pode editar ou apagar
-      allow update, delete: if isSignedIn() && (resource.data.sellerId == request.auth.uid || request.auth.uid == request.resource.data.sellerId);
+      allow update, delete: if isAdmin() || (resource.data.sellerId == request.auth.uid);
     }
 
     match /inqueritos/{inqueritoId} {
-      allow read: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
+      allow read: if isAdmin() || (isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid));
       allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid);
+      allow update: if isAdmin() || (isSignedIn() && (resource.data.compradorId == request.auth.uid || resource.data.vendedorId == request.auth.uid));
+      allow delete: if isAdmin();
     }
   }
 }
