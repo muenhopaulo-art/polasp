@@ -157,9 +157,14 @@ export default function InquiriesPage() {
                               <ShieldCheck className="h-6 w-6 text-white" />
                             </div>
                             <div className="space-y-1">
-                              <p className="text-base font-black text-emerald-800 uppercase tracking-tighter">Documentação em Dia</p>
+                              <p className="text-base font-black text-emerald-800 uppercase tracking-tighter">
+                                {isSeller ? "Documentação do Imóvel Aprovada" : "Documentação em Dia"}
+                              </p>
                               <p className="text-xs text-emerald-700 font-medium leading-relaxed">
-                                Excelentes notícias! Toda a documentação do imóvel foi validada pela nossa equipa jurídica e está em total conformidade para a transação.
+                                {isSeller 
+                                  ? "Excelentes notícias! Validámos a documentação do seu imóvel. Está tudo em conformidade para prosseguirmos com a venda segura."
+                                  : "Excelentes notícias! Toda a documentação do imóvel foi validada pela nossa equipa jurídica e está em total conformidade para a transação."
+                                }
                               </p>
                             </div>
                           </div>
@@ -168,7 +173,10 @@ export default function InquiriesPage() {
                               <PhoneCall className="h-4 w-4 text-emerald-600" />
                             </div>
                             <p className="text-[11px] md:text-xs font-bold text-emerald-800 leading-tight">
-                              Um dos nossos agentes de campo irá ligar-lhe nos próximos <span className="text-red-600">10 minutos</span> para agendar a visita técnica ao local.
+                              {isSeller
+                                ? "O nosso agente de campo irá ligar-lhe em menos de 10 minutos para confirmar o horário da visita técnica ao seu imóvel."
+                                : "Um dos nossos agentes de campo irá ligar-lhe nos próximos 10 minutos para agendar a visita técnica ao local."
+                              }
                             </p>
                           </div>
                         </div>
