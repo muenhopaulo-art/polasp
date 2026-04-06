@@ -47,9 +47,14 @@ export type GeneratePropertyDescriptionOutput = z.infer<
   typeof GeneratePropertyDescriptionOutputSchema
 >;
 
+/**
+ * Nota: Devido à exportação estática (Capacitor), esta função tenta executar Genkit no cliente.
+ * Se o plugin do Google AI exigir um ambiente seguro (API Key), pode falhar no telemóvel sem um backend.
+ */
 export async function generatePropertyDescription(
   input: GeneratePropertyDescriptionInput
 ): Promise<GeneratePropertyDescriptionOutput> {
+  // Chamada direta do fluxo sem 'use server' para compatibilidade com build estático
   return generatePropertyDescriptionFlow(input);
 }
 
@@ -77,7 +82,7 @@ Pontos de Venda Únicos:
 {{#each uniqueSellingPoints}}- {{{this}}}
 {{/each}}{{/if}}
 
-Sua descrição deve ser envolvente, detalhada e otimizada para o mercado imobiliário angolano. Destaque o potencial do {{{propertyType}}} e os benefícios de sua localização e características. Se for uma "casa acabada", enfatize o conforto e a prontidão para morar imediatamente.`,
+Sua descrição deve ser envolvente, detalhada e otimizada para o mercado imobiliário angolano. Destaque o potencial do {{{propertyType}}} e os benefícios de sua localização e características.`,
 });
 
 const generatePropertyDescriptionFlow = ai.defineFlow(
@@ -87,7 +92,14 @@ const generatePropertyDescriptionFlow = ai.defineFlow(
     outputSchema: GeneratePropertyDescriptionOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    try {
+      const {output} = await prompt(input);
+      return output!;
+    } catch (e) {
+      console.error("AI Generation failed in static build:", e);
+      return { 
+        description: `Imóvel do tipo ${input.propertyType} localizado em ${input.location} com ${input.sizeInSquareMeters}m2. Excelente oportunidade para investimento.`
+      };
+    }
   }
 );
