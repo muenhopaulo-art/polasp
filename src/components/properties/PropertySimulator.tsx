@@ -124,7 +124,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         <Lock className="h-12 w-12 text-orange-500 mx-auto" />
         <h3 className="text-xl font-black text-orange-800 uppercase">Imóvel Indisponível</h3>
         <p className="text-xs text-orange-700 font-medium leading-relaxed">Este imóvel encontra-se atualmente sob negociação ou já foi vendido.</p>
-        <Button asChild variant="outline" className="w-full h-12 rounded-xl border-orange-300 text-orange-800 font-bold">
+        <Button asChild variant="outline" className="w-full h-12 rounded-xl border-orange-300 text-orange-800 hover:bg-orange-100 font-black uppercase text-[10px] tracking-widest">
           <Link href="/properties">Explorar Outros Imóveis</Link>
         </Button>
       </Card>
