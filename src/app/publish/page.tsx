@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -11,12 +12,13 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, AlertCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const APP_FEE_PERCENTAGE = 10;
 
@@ -28,8 +30,9 @@ export default function PublishPage() {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  
   const [showCamera, setShowCamera] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -47,6 +50,36 @@ export default function PublishPage() {
     minDownPaymentValue: '', 
     maxDuration: 12,
   });
+
+  // Exemplo Prático: Gestão de Permissões de Câmara (Hidratação Segura)
+  useEffect(() => {
+    if (showCamera) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { facingMode: 'environment' } 
+          });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          setShowCamera(false);
+          toast({
+            variant: 'destructive',
+            title: 'Acesso Negado',
+            description: 'Por favor, ative as permissões da câmara nas definições do seu navegador.',
+          });
+        }
+      };
+      getCameraPermission();
+    } else if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+    }
+  }, [showCamera]);
 
   const basePrice = Number(formData.price) || 0;
   const commissionValue = (basePrice * APP_FEE_PERCENTAGE) / 100;
@@ -66,22 +99,6 @@ export default function PublishPage() {
       };
     }
   }, [basePrice, formData.commissionStrategy, commissionValue]);
-
-  const getCameraPermission = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      if (videoRef.current) videoRef.current.srcObject = stream;
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Acesso à Câmara Negado', description: 'Por favor, permita o acesso nas definições.' });
-    }
-  };
-
-  useEffect(() => {
-    if (showCamera) getCameraPermission();
-    else if (videoRef.current?.srcObject) {
-      (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop());
-    }
-  }, [showCamera]);
 
   const capturePhoto = () => {
     if (videoRef.current && canvasRef.current) {
@@ -204,6 +221,12 @@ export default function PublishPage() {
                   )}
                   <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
                 </div>
+                {hasCameraPermission === false && showCamera && (
+                  <Alert variant="destructive" className="mt-4 rounded-xl">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>Por favor, permita o acesso à câmara para tirar fotos do imóvel.</AlertDescription>
+                  </Alert>
+                )}
                 <canvas ref={canvasRef} className="hidden" />
               </CardContent>
             </Card>

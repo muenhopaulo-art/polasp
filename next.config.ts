@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   },
   webpack: (config, { isServer, webpack }) => {
     if (!isServer) {
-      // Ignorar módulos do Node.js no lado do cliente
+      // Ignorar módulos do Node.js no lado do cliente para permitir build estático
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -60,24 +60,18 @@ const nextConfig: NextConfig = {
         util: false,
       };
       
-      // Tratar o prefixo 'node:' que causa erros no Webpack 5
+      // Tratar o prefixo 'node:' que causa erros no Webpack 5 com pacotes ESM
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: any) => {
           resource.request = resource.request.replace(/^node:/, '');
         })
       );
 
-      // Regra agressiva para ignorar pacotes de telemetria e servidor
-      config.module = {
-        ...config.module,
-        rules: [
-          ... (config.module.rules || []),
-          {
-            test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider|node-fetch/,
-            use: 'null-loader',
-          },
-        ],
-      };
+      // Regra para ignorar pacotes que tentam carregar lógica de servidor no cliente
+      config.module.rules.push({
+        test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider|node-fetch/,
+        use: 'null-loader',
+      });
     }
     return config;
   },

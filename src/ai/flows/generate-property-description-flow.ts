@@ -7,9 +7,9 @@
  * - GeneratePropertyDescriptionOutput - The return type for the generatePropertyDescription function.
  */
 
-import {z} from 'genkit';
+import {z} from 'zod';
 
-// Definimos apenas os schemas aqui para evitar importação pesada do 'ai' no cliente durante o build se possível
+// Definimos apenas os schemas aqui para evitar importação pesada do 'ai' no cliente durante o build
 const GeneratePropertyDescriptionInputSchema = z.object({
   propertyType: z
     .enum(['terreno', 'casa inacabada', 'casa acabada'])
@@ -51,29 +51,31 @@ export type GeneratePropertyDescriptionOutput = z.infer<
 
 /**
  * Função segura para o cliente que tenta usar o Genkit ou retorna um fallback.
+ * Importante: Não usa 'use server' para permitir Static Export.
  */
 export async function generatePropertyDescription(
   input: GeneratePropertyDescriptionInput
 ): Promise<GeneratePropertyDescriptionOutput> {
   try {
-    // Importação dinâmica para evitar que o Webpack tente resolver Genkit no topo do arquivo
+    // Importação dinâmica para evitar falhas no Webpack durante build estático
     const { ai } = await import('@/ai/genkit');
     
-    // Tentamos definir e rodar o flow localmente no cliente
     const prompt = ai.definePrompt({
       name: 'generatePropertyDescriptionPrompt',
       input: {schema: GeneratePropertyDescriptionInputSchema},
       output: {schema: GeneratePropertyDescriptionOutputSchema},
       prompt: `Crie uma descrição atraente para um imóvel do tipo {{propertyType}} em {{location}}. 
-               Tamanho: {{sizeInSquareMeters}}m2. Condição: {{currentCondition}}. Pagamento: {{paymentOptions}}.`,
+               Tamanho: {{sizeInSquareMeters}}m2. Condição: {{currentCondition}}. Pagamento: {{paymentOptions}}. 
+               Use um tom profissional e persuasivo, focado no mercado de Angola.`,
     });
 
     const { output } = await prompt(input);
     return output!;
   } catch (e) {
-    console.warn("AI Generation fallback active:", e);
+    console.warn("AI Generation fallback active (Building or offline):", e);
+    // Fallback robusto para quando a IA não está disponível (como durante o build estático)
     return { 
-      description: `Excelente oportunidade de investimento! ${input.propertyType} localizado em ${input.location} com ${input.sizeInSquareMeters}m². Condição: ${input.currentCondition}. Ideal para quem busca segurança e valorização.`
+      description: `Excelente oportunidade de investimento! Este imóvel do tipo ${input.propertyType} está localizado em ${input.location} com uma área total de ${input.sizeInSquareMeters}m². Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Uma excelente escolha para quem busca segurança e valorização no mercado imobiliário angolano.`
     };
   }
 }
