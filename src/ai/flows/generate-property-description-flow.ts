@@ -1,4 +1,4 @@
-'use server';
+
 /**
  * @fileOverview A Genkit flow for generating attractive and detailed property descriptions using AI.
  *

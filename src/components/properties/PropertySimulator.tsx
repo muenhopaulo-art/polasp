@@ -3,14 +3,13 @@
 
 import { useState, useEffect } from 'react';
 import { Property } from '@/types/property';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calculator, Banknote, CalendarCheck, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Send, AlertCircle, ShieldCheck, Lock } from 'lucide-react';
+import { Calculator, CheckCircle2, Loader2, MessageCircle, ArrowLeft, Lock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
@@ -57,11 +56,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestProposal = () => {
-    if (isOwner || !isAvailable) {
-      toast({ title: "Ação Inválida", variant: "destructive" });
-      return;
-    }
-
+    if (isOwner || !isAvailable) return;
     if (!user || !profile) {
       router.push('/login');
       return;
@@ -91,18 +86,17 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
-      toast({ title: "Proposta Enviada!", description: "O LarAngola irá mediar o contacto após aceitação." });
+      toast({ title: "Proposta Enviada!", description: "Aguarde a aceitação do vendedor." });
     }, 1500);
   };
 
   const handleSendCounterProposal = () => {
     if (isOwner || !user || !profile || !isAvailable) return;
-    
     setIsSubmitting(true);
 
     const detailedMessage = `CONTRAPROPOSTA:
 - Valor Sugerido: ${formatCurrency(Number(counterProposal))}
-- (Aguarda negociação de condições de pagamento)`;
+- (Aguardando simulação de prestações)`;
 
     addDocumentNonBlocking(collection(db, 'inqueritos'), {
       compradorId: user.uid,
@@ -126,47 +120,36 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
   if (!isAvailable) {
     return (
-      <Card className="border-orange-200 bg-orange-50 shadow-2xl rounded-[2.5rem] sticky top-24 overflow-hidden">
-        <div className="bg-orange-500 h-2 w-full" />
-        <CardContent className="p-8 md:p-10 text-center space-y-6">
-          <div className="h-16 w-16 bg-white rounded-3xl flex items-center justify-center mx-auto shadow-sm">
-            <Lock className="h-8 w-8 text-orange-500" />
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-xl md:text-2xl font-black text-orange-800 uppercase tracking-tighter">Imóvel Indisponível</h3>
-            <p className="text-[10px] md:text-xs text-orange-700 font-bold uppercase tracking-widest leading-relaxed">
-              {status === 'negociacao' ? 'Este imóvel encontra-se atualmente em processo de negociação ativa.' : 'Este imóvel já foi vendido e não aceita novas propostas.'}
-            </p>
-          </div>
-          <Button asChild variant="outline" className="w-full h-12 rounded-xl border-orange-300 text-orange-800 hover:bg-orange-100 font-black uppercase text-[10px] tracking-widest">
-            <Link href="/properties">Explorar Outros Imóveis</Link>
-          </Button>
-        </CardContent>
+      <Card className="border-orange-200 bg-orange-50 shadow-2xl rounded-[2rem] text-center p-8 space-y-6">
+        <Lock className="h-12 w-12 text-orange-500 mx-auto" />
+        <h3 className="text-xl font-black text-orange-800 uppercase">Imóvel Indisponível</h3>
+        <p className="text-xs text-orange-700 font-medium leading-relaxed">Este imóvel encontra-se atualmente sob negociação ou já foi vendido.</p>
+        <Button asChild variant="outline" className="w-full h-12 rounded-xl border-orange-300 text-orange-800 font-bold">
+          <Link href="/properties">Explorar Outros Imóveis</Link>
+        </Button>
       </Card>
     );
   }
 
   if (isSubmitted) {
     return (
-      <Card className="border-green-500 bg-green-50 shadow-2xl rounded-[2.5rem] sticky top-24">
-        <CardContent className="p-10 text-center space-y-6">
-          <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-          <h3 className="text-2xl font-black text-green-700">Enviado com Sucesso!</h3>
-          <p className="text-xs text-green-600 font-medium leading-relaxed">Aguarde que o vendedor aceite a proposta para iniciarmos a mediação LarAngola.</p>
-          <Button variant="outline" className="w-full h-12 rounded-xl font-bold" onClick={() => setIsSubmitted(false)}>Nova Simulação</Button>
-        </CardContent>
+      <Card className="border-emerald-500 bg-emerald-50 shadow-2xl rounded-[2rem] p-10 text-center space-y-6">
+        <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
+        <h3 className="text-2xl font-black text-emerald-700 uppercase tracking-tighter">Enviado!</h3>
+        <p className="text-xs text-emerald-600 font-medium leading-relaxed">O vendedor irá analisar a sua proposta e entrar em contacto via plataforma.</p>
+        <Button variant="outline" className="w-full h-12 rounded-xl font-bold" onClick={() => setIsSubmitted(false)}>Nova Simulação</Button>
       </Card>
     );
   }
 
-  const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= (paymentTerms?.maxDurationMonths || 0));
+  const durationOptions = [3, 6, 12, 24, 36, 48, 60].filter(m => m <= (paymentTerms?.maxDurationMonths || 12));
 
   return (
-    <Card className="border-none shadow-2xl sticky top-24 overflow-hidden rounded-[2rem] md:rounded-[2.5rem] bg-white">
+    <Card className="border-none shadow-2xl rounded-[2rem] md:rounded-[2.5rem] bg-white overflow-hidden">
       <CardHeader className={cn("p-6 md:py-8", view === 'simulate' ? "bg-primary/5" : "bg-accent/5")}>
-        <div className="flex items-center justify-between">
-          <CardTitle className={cn("flex items-center gap-2 text-sm md:text-lg font-black uppercase tracking-tighter", view === 'simulate' ? "text-primary" : "text-accent")}>
-            {view === 'negotiate' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView('simulate')}><ArrowLeft className="h-4 w-4" /></Button>}
+        <div className="flex items-center gap-2">
+          {view === 'negotiate' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView('simulate')}><ArrowLeft className="h-4 w-4" /></Button>}
+          <CardTitle className={cn("text-sm md:text-lg font-black uppercase tracking-tighter flex items-center gap-2", view === 'simulate' ? "text-primary" : "text-accent")}>
             {view === 'simulate' ? <Calculator className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
             {view === 'simulate' ? "Simulador" : "Negociar"}
           </CardTitle>
@@ -178,31 +161,31 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           <>
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1">
-                <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Entrada Mínima</Label>
-                <span className="text-primary font-black text-lg md:text-xl break-all">{formatCurrency(downPayment)}</span>
+                <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Entrada Mínima</Label>
+                <span className="text-primary font-black text-lg md:text-xl">{formatCurrency(downPayment)}</span>
               </div>
               <Slider value={[downPayment]} min={minDownPaymentValue} max={price * 0.9} step={100000} onValueChange={(vals) => setDownPayment(vals[0])} />
             </div>
 
             <div className="space-y-4">
-              <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Prazo de Pagamento</Label>
+              <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Prazo (Meses)</Label>
               <RadioGroup value={months.toString()} onValueChange={(v) => setMonths(parseInt(v))} className="grid grid-cols-4 gap-2">
                 {durationOptions.map((m) => (
-                  <Label key={m} htmlFor={`m-${m}`} className="flex flex-col items-center justify-center h-10 md:h-12 rounded-xl border-2 border-muted cursor-pointer transition-all peer-data-[state=checked]:border-primary hover:bg-muted/30">
+                  <Label key={m} htmlFor={`m-${m}`} className="flex items-center justify-center h-10 rounded-xl border-2 border-slate-100 cursor-pointer transition-all hover:bg-slate-50 [&:has([data-state=checked])]:border-primary [&:has([data-state=checked])]:bg-primary/5">
                     <RadioGroupItem value={m.toString()} id={`m-${m}`} className="sr-only" />
-                    <span className="text-[10px] md:text-xs font-black">{m}M</span>
+                    <span className="text-xs font-black">{m}M</span>
                   </Label>
                 ))}
               </RadioGroup>
             </div>
 
-            <div className="bg-primary p-5 md:p-6 rounded-[2rem] text-white shadow-xl shadow-primary/20">
-              <span className="text-[9px] font-black uppercase opacity-80 tracking-widest">Mensalidade Estimada</span>
-              <p className="text-xl md:text-2xl font-black break-all">{formatCurrency(monthlyPayment)}</p>
+            <div className="bg-primary p-6 rounded-[2rem] text-white shadow-xl shadow-primary/20">
+              <span className="text-[9px] font-black uppercase opacity-80 tracking-widest">Prestação Estimada</span>
+              <p className="text-2xl font-black break-all">{formatCurrency(monthlyPayment)}</p>
             </div>
 
-            <Button className="w-full h-14 bg-primary text-base md:text-lg font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={handleRequestProposal} disabled={isSubmitting || isOwner}>
-              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Solicitar Intermediação"}
+            <Button className="w-full h-16 bg-primary text-lg font-black rounded-2xl shadow-xl active:scale-95 uppercase tracking-tighter" onClick={handleRequestProposal} disabled={isSubmitting || isOwner}>
+              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Solicitar Compra"}
             </Button>
 
             {allowNegotiation && !isOwner && (
@@ -212,10 +195,10 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
         ) : (
           <div className="space-y-8">
             <div className="space-y-4">
-              <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Contraproposta (AOA)</Label>
-              <Input type="number" className="h-16 text-xl md:text-2xl font-black rounded-[1.5rem] shadow-inner" placeholder="0" value={counterProposal} onChange={(e) => setCounterProposal(e.target.value)} />
+              <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sua Proposta (AOA)</Label>
+              <Input type="number" className="h-16 text-2xl font-black rounded-[1.5rem] bg-slate-50 border-none shadow-inner" placeholder="0" value={counterProposal} onChange={(e) => setCounterProposal(e.target.value)} />
             </div>
-            <Button className="w-full bg-accent h-14 text-base md:text-lg font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={handleSendCounterProposal} disabled={isSubmitting}>
+            <Button className="w-full bg-accent h-16 text-lg font-black rounded-2xl shadow-xl active:scale-95 uppercase tracking-tighter" onClick={handleSendCounterProposal} disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Enviar Contraproposta"}
             </Button>
           </div>

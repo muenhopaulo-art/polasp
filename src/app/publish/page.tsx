@@ -12,13 +12,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Camera, Image as ImageIcon, Sparkles, Info, CheckCircle2, AlertCircle, MessageSquare } from 'lucide-react';
+import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const APP_FEE_PERCENTAGE = 10;
 
@@ -154,55 +153,54 @@ export default function PublishPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/30 pb-24">
+    <div className="min-h-screen bg-slate-50 pb-24">
       <Navbar />
       <main className="container px-4 mx-auto pt-8">
         <div className="max-w-3xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h1 className="text-2xl md:text-4xl font-black font-headline text-primary uppercase tracking-tighter">Publicar Imóvel</h1>
-            <p className="text-muted-foreground text-sm">Preencha os detalhes para colocar o seu imóvel na montra do LarAngola.</p>
+            <p className="text-slate-500 text-sm font-bold">Coloque o seu património na maior montra imobiliária de Angola.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
             <Card className="rounded-[2rem] border-none shadow-xl overflow-hidden bg-white">
               <CardHeader className="p-6 md:p-8">
-                <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <CardTitle className="text-lg font-black flex items-center gap-2 uppercase tracking-tighter">
                   <ImageIcon className="h-5 w-5 text-accent" /> Fotos do Imóvel
                 </CardTitle>
-                <CardDescription className="text-xs">Mostre o melhor do seu terreno ou casa.</CardDescription>
+                <CardDescription className="text-xs font-bold text-slate-400">Capte ou escolha as melhores imagens do seu terreno ou casa.</CardDescription>
               </CardHeader>
               <CardContent className="px-4 pb-8 md:px-8">
-                <div className="flex flex-col items-center justify-center border-4 border-dashed border-muted rounded-[2rem] p-6 bg-muted/20 min-h-[250px] md:min-h-[300px] relative overflow-hidden text-center">
+                <div className="flex flex-col items-center justify-center border-4 border-dashed border-slate-100 rounded-[2rem] p-6 bg-slate-50/50 min-h-[250px] md:min-h-[300px] relative overflow-hidden text-center">
                   {showCamera ? (
                     <div className="w-full space-y-4 animate-in fade-in zoom-in-95">
-                      <video ref={videoRef} className="w-full rounded-2xl shadow-2xl" autoPlay muted playsInline />
+                      <video ref={videoRef} className="w-full rounded-2xl shadow-2xl border-4 border-white" autoPlay muted playsInline />
                       <div className="flex gap-2">
-                        <Button type="button" onClick={capturePhoto} className="flex-1 h-12 rounded-xl bg-accent font-bold text-xs">Capturar Foto</Button>
-                        <Button type="button" variant="outline" onClick={() => setShowCamera(false)} className="rounded-xl h-12 text-xs">Cancelar</Button>
+                        <Button type="button" onClick={capturePhoto} className="flex-1 h-14 rounded-xl bg-accent font-black text-xs uppercase tracking-widest">Capturar Foto</Button>
+                        <Button type="button" variant="outline" onClick={() => setShowCamera(false)} className="rounded-xl h-14 text-xs font-bold">Cancelar</Button>
                       </div>
                     </div>
                   ) : imagePreview ? (
                     <div className="relative w-full group">
-                      <img src={imagePreview} className="w-full rounded-2xl shadow-xl" alt="Preview" />
+                      <img src={imagePreview} className="w-full rounded-2xl shadow-xl border-4 border-white" alt="Preview" />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col md:flex-row items-center justify-center gap-3 p-4">
-                        <Button type="button" onClick={() => setShowCamera(true)} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs"><Camera className="mr-2 h-4 w-4" /> Nova Foto</Button>
-                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs"><ImageIcon className="mr-2 h-4 w-4" /> Trocar Galeria</Button>
+                        <Button type="button" onClick={() => setShowCamera(true)} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs font-black"><Camera className="mr-2 h-4 w-4" /> Câmara</Button>
+                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs font-black"><ImageIcon className="mr-2 h-4 w-4" /> Galeria</Button>
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-6">
                       <div className="h-16 w-16 bg-white rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <Camera className="h-8 w-8 text-slate-300" />
                       </div>
-                      <div className="flex flex-col gap-3">
-                        <Button type="button" onClick={() => setShowCamera(true)} className="rounded-xl h-14 px-8 bg-primary hover:bg-primary/90 font-bold gap-2 text-sm">
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Button type="button" onClick={() => setShowCamera(true)} className="rounded-xl h-14 px-8 bg-primary hover:bg-primary/90 font-black gap-2 text-xs uppercase tracking-widest">
                           <Camera className="h-5 w-5" /> Usar Câmara
                         </Button>
-                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="outline" className="rounded-xl h-14 px-8 border-primary text-primary font-bold gap-2 text-sm">
+                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="outline" className="rounded-xl h-14 px-8 border-primary text-primary font-black gap-2 text-xs uppercase tracking-widest">
                           <ImageIcon className="h-5 w-5" /> Galeria
                         </Button>
                       </div>
-                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Fotos claras vendem mais</p>
                     </div>
                   )}
                   <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
@@ -212,12 +210,12 @@ export default function PublishPage() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="font-bold text-xs ml-1">O que está a vender?</Label>
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">O que está a vender?</Label>
                     <Select value={formData.propertyType} onValueChange={(v: any) => setFormData(p => ({...p, propertyType: v}))}>
-                      <SelectTrigger className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner font-bold text-sm">
+                      <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner font-bold text-sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -228,30 +226,30 @@ export default function PublishPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="font-bold text-xs ml-1">Título do Anúncio</Label>
-                    <Input placeholder="Ex: Terreno V4 no Benfica" required className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner text-sm" value={formData.title} onChange={e => setFormData(p => ({...p, title: e.target.value}))} />
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Título do Anúncio</Label>
+                    <Input placeholder="Ex: Terreno V4 no Benfica" required className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-sm font-bold" value={formData.title} onChange={e => setFormData(p => ({...p, title: e.target.value}))} />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="font-bold text-xs ml-1">Localização (Bairro/Cidade)</Label>
-                    <Input placeholder="Ex: Zango 3, Luanda" required className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner text-sm" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Localização (Bairro/Cidade)</Label>
+                    <Input placeholder="Ex: Zango 3, Luanda" required className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-sm font-bold" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="font-bold text-xs ml-1">Tamanho em m²</Label>
-                    <Input placeholder="Ex: 600" type="number" required className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner text-sm" value={formData.size} onChange={e => setFormData(p => ({...p, size: e.target.value}))} />
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Tamanho em m²</Label>
+                    <Input placeholder="Ex: 600" type="number" required className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-sm font-bold" value={formData.size} onChange={e => setFormData(p => ({...p, size: e.target.value}))} />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-bold text-xs ml-1">Condição Atual</Label>
-                  <Input placeholder="Ex: Vedado com muros, com telhado, etc." required className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner text-sm" value={formData.currentCondition} onChange={e => setFormData(p => ({...p, currentCondition: e.target.value}))} />
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Condição Atual</Label>
+                  <Input placeholder="Ex: Vedado com muros, com telhado, etc." required className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-sm font-bold" value={formData.currentCondition} onChange={e => setFormData(p => ({...p, currentCondition: e.target.value}))} />
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-1">
-                    <Label className="font-bold text-xs ml-1">Descrição Detalhada</Label>
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Descrição Detalhada</Label>
                     <AIPropertyDescriptionGenerator 
                       formData={{
                         propertyType: formData.propertyType,
@@ -267,7 +265,7 @@ export default function PublishPage() {
                   </div>
                   <Textarea 
                     placeholder="Conte mais sobre o imóvel..." 
-                    className="min-h-[150px] rounded-2xl bg-muted/20 border-none shadow-inner resize-none p-4 text-sm" 
+                    className="min-h-[150px] rounded-2xl bg-slate-50 border-none shadow-inner resize-none p-4 text-sm font-bold" 
                     value={formData.description} 
                     onChange={e => setFormData(p => ({...p, description: e.target.value}))} 
                   />
@@ -277,15 +275,15 @@ export default function PublishPage() {
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-8">
               <div className="space-y-6">
-                <Label className="text-lg md:text-xl font-black font-headline text-primary uppercase tracking-tighter block mb-4">Preço e Transparência</Label>
+                <Label className="text-xl font-black font-headline text-primary uppercase tracking-tighter block">Finanças e Taxas</Label>
                 
                 <div className="space-y-2">
-                  <Label className="font-bold text-xs ml-1">Quanto quer receber pelo imóvel? (AOA)</Label>
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Valor pretendido (AOA)</Label>
                   <Input 
                     type="number" 
                     placeholder="Ex: 5.000.000" 
                     required 
-                    className="h-16 text-xl md:text-2xl font-black rounded-2xl bg-muted/20 border-none shadow-inner text-primary" 
+                    className="h-16 text-2xl font-black rounded-2xl bg-slate-50 border-none shadow-inner text-primary" 
                     value={formData.price} 
                     onChange={e => setFormData(p => ({...p, price: e.target.value}))} 
                   />
@@ -293,12 +291,12 @@ export default function PublishPage() {
 
                 <div className="flex items-center justify-between p-5 md:p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 group gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm group-has-[:checked]:bg-primary/10 transition-colors shrink-0">
-                      <MessageSquare className="h-5 w-5 text-slate-400 group-has-[:checked]:text-primary" />
+                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm shrink-0">
+                      <MessageSquare className="h-5 w-5 text-primary" />
                     </div>
                     <div className="space-y-0.5">
-                      <Label htmlFor="negotiable" className="font-black text-[10px] md:text-sm uppercase cursor-pointer">Permitir Negociação</Label>
-                      <p className="text-[9px] text-muted-foreground font-medium">Aceitar contrapropostas.</p>
+                      <Label htmlFor="negotiable" className="font-black text-xs uppercase cursor-pointer">Permitir Negociação</Label>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Ativar contrapropostas</p>
                     </div>
                   </div>
                   <Switch 
@@ -309,79 +307,75 @@ export default function PublishPage() {
                 </div>
 
                 <div className="space-y-4 pt-2">
-                  <Label className="font-bold text-xs">Estratégia de Taxa LarAngola (10%)</Label>
-                  <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Label htmlFor="s1" className="flex flex-col gap-2 p-5 rounded-2xl border-2 border-muted cursor-pointer hover:bg-muted/10 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5">
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Comissão LarAngola (10%)</Label>
+                  <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Label htmlFor="s1" className="flex flex-col gap-2 p-5 rounded-2xl border-2 border-slate-100 cursor-pointer hover:bg-slate-50 transition-all [&:has([data-state=checked])]:border-primary [&:has([data-state=checked])]:bg-primary/5">
                       <RadioGroupItem value="add_to_buyer" id="s1" className="sr-only" />
-                      <span className="font-black text-xs uppercase">Acrescentar ao Preço</span>
-                      <span className="text-[10px] text-muted-foreground leading-tight">O comprador paga a taxa. Você recebe o valor limpo.</span>
+                      <span className="font-black text-xs uppercase">Somar ao Preço</span>
+                      <span className="text-[9px] font-bold text-slate-400 uppercase">Comprador paga taxa</span>
                     </Label>
-                    <Label htmlFor="s2" className="flex flex-col gap-2 p-5 rounded-2xl border-2 border-muted cursor-pointer hover:bg-muted/10 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5">
+                    <Label htmlFor="s2" className="flex flex-col gap-2 p-5 rounded-2xl border-2 border-slate-100 cursor-pointer hover:bg-slate-50 transition-all [&:has([data-state=checked])]:border-primary [&:has([data-state=checked])]:bg-primary/5">
                       <RadioGroupItem value="absorb_by_seller" id="s2" className="sr-only" />
-                      <span className="font-black text-xs uppercase">Descontar do Lucro</span>
-                      <span className="text-[10px] text-muted-foreground leading-tight">A taxa é retirada do seu pagamento final.</span>
+                      <span className="font-black text-xs uppercase">Deduzir do Lucro</span>
+                      <span className="text-[9px] font-bold text-slate-400 uppercase">Vendedor paga taxa</span>
                     </Label>
                   </RadioGroup>
                 </div>
 
-                <div className="bg-primary/5 border border-primary/10 rounded-[2rem] p-5 md:p-8 space-y-6">
-                  <div className="flex items-center gap-2 text-primary mb-2">
-                    <Info className="h-4 w-4" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Resumo Financeiro</span>
-                  </div>
+                <div className="bg-primary/5 border border-primary/10 rounded-[2rem] p-6 md:p-8 space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-1">
-                      <p className="text-[10px] uppercase font-bold text-muted-foreground">Preço na Montra</p>
-                      <p className="text-lg md:text-xl font-black text-primary break-all">
+                      <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Preço de Venda</p>
+                      <p className="text-xl font-black text-primary break-all">
                         {new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(priceCalculations.finalPrice)}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] uppercase font-bold text-muted-foreground">Valor a Receber</p>
-                      <p className="text-lg md:text-xl font-black text-emerald-600 break-all">
+                      <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Valor a Receber</p>
+                      <p className="text-xl font-black text-emerald-600 break-all">
                         {new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(priceCalculations.sellerReceives)}
                       </p>
                     </div>
                   </div>
-                  <div className="pt-4 border-t border-primary/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Taxa suportada pelo:</span>
-                    <Badge variant="outline" className="text-[9px] font-black uppercase border-primary text-primary px-3 py-1">{priceCalculations.commissionPaidBy}</Badge>
+                  <div className="pt-4 border-t border-primary/10 flex justify-between items-center">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Suporte da Taxa:</span>
+                    <Badge variant="outline" className="text-[10px] font-black uppercase border-primary text-primary px-3 py-1">{priceCalculations.commissionPaidBy}</Badge>
                   </div>
                 </div>
               </div>
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <div className="space-y-4">
-                <Label className="text-lg md:text-xl font-black font-headline text-primary uppercase tracking-tighter">Pagamento</Label>
+              <div className="space-y-6">
+                <Label className="text-xl font-black font-headline text-primary uppercase tracking-tighter">Modalidade de Pagamento</Label>
                 
                 <RadioGroup value={formData.paymentOptions} onValueChange={(v: any) => setFormData(p => ({...p, paymentOptions: v}))} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Label htmlFor="p1" className="flex items-center justify-center h-14 rounded-2xl border-2 border-muted cursor-pointer font-black text-xs uppercase [&:has(:checked)]:border-accent [&:has(:checked)]:bg-accent/5">
+                  <Label htmlFor="p1" className="flex items-center justify-center h-14 rounded-2xl border-2 border-slate-100 cursor-pointer font-black text-xs uppercase transition-all [&:has([data-state=checked])]:border-accent [&:has([data-state=checked])]:bg-accent/5">
                     <RadioGroupItem value="vista" id="p1" className="sr-only" />
                     Pronto Pagamento
                   </Label>
-                  <Label htmlFor="p2" className="flex items-center justify-center h-14 rounded-2xl border-2 border-muted cursor-pointer font-black text-xs uppercase [&:has(:checked)]:border-accent [&:has(:checked)]:bg-accent/5">
+                  <Label htmlFor="p2" className="flex items-center justify-center h-14 rounded-2xl border-2 border-slate-100 cursor-pointer font-black text-xs uppercase transition-all [&:has([data-state=checked])]:border-accent [&:has([data-state=checked])]:bg-accent/5">
                     <RadioGroupItem value="parcelado" id="p2" className="sr-only" />
                     Parcelamento
                   </Label>
                 </RadioGroup>
 
                 {formData.paymentOptions === 'parcelado' && (
-                  <div className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in slide-in-from-top-2">
+                  <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 animate-in fade-in slide-in-from-top-2">
                     <div className="space-y-2">
-                      <Label className="font-bold text-xs ml-1">Entrada Mínima (AOA)</Label>
+                      <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Entrada Mínima (AOA)</Label>
                       <Input 
                         type="number" 
                         placeholder="Ex: 1.500.000" 
-                        className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner font-bold text-sm" 
+                        className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner font-bold text-sm" 
                         value={formData.minDownPaymentValue} 
                         onChange={e => setFormData(p => ({...p, minDownPaymentValue: e.target.value}))} 
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="font-bold text-xs ml-1">Prazo Máximo</Label>
+                      <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400 ml-1">Prazo Máximo</Label>
                       <Select value={formData.maxDuration.toString()} onValueChange={(v) => setFormData(p => ({...p, maxDuration: parseInt(v)}))}>
-                        <SelectTrigger className="h-14 rounded-2xl bg-muted/20 border-none shadow-inner font-bold text-sm">
+                        <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner font-bold text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl">
@@ -396,21 +390,9 @@ export default function PublishPage() {
               </div>
             </Card>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full h-16 md:h-20 text-lg md:text-2xl font-black uppercase tracking-widest rounded-[2rem] shadow-2xl shadow-primary/20 bg-primary hover:bg-primary/90 transition-all active:scale-95">
-              {isSubmitting ? (
-                <div className="flex items-center gap-3">
-                  <Loader2 className="h-6 w-6 animate-spin" /> Publicando...
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="h-6 w-6 md:h-8 md:w-8" /> Publicar Agora
-                </div>
-              )}
+            <Button type="submit" disabled={isSubmitting} className="w-full h-16 md:h-20 text-xl md:text-2xl font-black uppercase rounded-[2rem] shadow-2xl bg-primary shadow-primary/20 tracking-tighter transition-all active:scale-95">
+              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="mr-3 h-6 w-6 md:h-8 md:w-8" /> Publicar Anúncio</>}
             </Button>
-            
-            <p className="text-center text-[10px] text-muted-foreground font-medium pb-10 uppercase tracking-tighter">
-              Ao publicar, concorda com a intermediação LarAngola.
-            </p>
           </form>
         </div>
       </main>
