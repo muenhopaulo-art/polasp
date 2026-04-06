@@ -2,13 +2,7 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  output: 'export',
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Removido 'output: export' para permitir Server Actions e funcionalidades completas de servidor
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -31,49 +25,6 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
-  },
-  webpack: (config, { isServer, webpack }) => {
-    if (!isServer) {
-      // Ignorar módulos do Node.js no lado do cliente para permitir build estático
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-        child_process: false,
-        perf_hooks: false,
-        path: false,
-        os: false,
-        stream: false,
-        dns: false,
-        crypto: false,
-        http: false,
-        https: false,
-        zlib: false,
-        constants: false,
-        readline: false,
-        url: false,
-        vm: false,
-        async_hooks: false,
-        process: false,
-        buffer: false,
-        util: false,
-      };
-      
-      // Tratar o prefixo 'node:' que causa erros no Webpack 5 com pacotes ESM
-      config.plugins.push(
-        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: any) => {
-          resource.request = resource.request.replace(/^node:/, '');
-        })
-      );
-
-      // Regra para ignorar pacotes que tentam carregar lógica de servidor no cliente
-      config.module.rules.push({
-        test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider|node-fetch/,
-        use: 'null-loader',
-      });
-    }
-    return config;
   },
 };
 

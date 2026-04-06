@@ -1,4 +1,5 @@
 
+'use server';
 /**
  * @fileOverview A Genkit flow for generating attractive and detailed property descriptions using AI.
  *
@@ -7,9 +8,9 @@
  * - GeneratePropertyDescriptionOutput - The return type for the generatePropertyDescription function.
  */
 
-import {z} from 'zod';
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
 
-// Definimos apenas os schemas aqui para evitar importação pesada do 'ai' no cliente durante o build
 const GeneratePropertyDescriptionInputSchema = z.object({
   propertyType: z
     .enum(['terreno', 'casa inacabada', 'casa acabada'])
@@ -49,33 +50,32 @@ export type GeneratePropertyDescriptionOutput = z.infer<
   typeof GeneratePropertyDescriptionOutputSchema
 >;
 
-/**
- * Função segura para o cliente que tenta usar o Genkit ou retorna um fallback.
- * Importante: Não usa 'use server' para permitir Static Export.
- */
+const prompt = ai.definePrompt({
+  name: 'generatePropertyDescriptionPrompt',
+  input: { schema: GeneratePropertyDescriptionInputSchema },
+  output: { schema: GeneratePropertyDescriptionOutputSchema },
+  prompt: `Você é um corretor de imóveis especialista no mercado de Angola (LarAngola Imóveis).
+  Crie uma descrição atraente e profissional para o seguinte imóvel:
+  
+  Tipo: {{propertyType}}
+  Localização: {{location}}
+  Tamanho: {{sizeInSquareMeters}}m²
+  Condição: {{currentCondition}}
+  Pagamento: {{paymentOptions}}
+  
+  Use um tom persuasivo, destaque a segurança do negócio e a valorização da zona.`,
+});
+
 export async function generatePropertyDescription(
   input: GeneratePropertyDescriptionInput
 ): Promise<GeneratePropertyDescriptionOutput> {
   try {
-    // Importação dinâmica para evitar falhas no Webpack durante build estático
-    const { ai } = await import('@/ai/genkit');
-    
-    const prompt = ai.definePrompt({
-      name: 'generatePropertyDescriptionPrompt',
-      input: {schema: GeneratePropertyDescriptionInputSchema},
-      output: {schema: GeneratePropertyDescriptionOutputSchema},
-      prompt: `Crie uma descrição atraente para um imóvel do tipo {{propertyType}} em {{location}}. 
-               Tamanho: {{sizeInSquareMeters}}m2. Condição: {{currentCondition}}. Pagamento: {{paymentOptions}}. 
-               Use um tom profissional e persuasivo, focado no mercado de Angola.`,
-    });
-
     const { output } = await prompt(input);
     return output!;
   } catch (e) {
-    console.warn("AI Generation fallback active (Building or offline):", e);
-    // Fallback robusto para quando a IA não está disponível (como durante o build estático)
+    console.error("Erro na geração de IA:", e);
     return { 
-      description: `Excelente oportunidade de investimento! Este imóvel do tipo ${input.propertyType} está localizado em ${input.location} com uma área total de ${input.sizeInSquareMeters}m². Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Uma excelente escolha para quem busca segurança e valorização no mercado imobiliário angolano.`
+      description: `Excelente oportunidade em ${input.location}! Este imóvel do tipo ${input.propertyType} possui ${input.sizeInSquareMeters}m² de área total. Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Entre em contacto para mais informações.`
     };
   }
 }

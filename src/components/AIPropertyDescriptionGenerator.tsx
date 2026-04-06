@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export function AIPropertyDescriptionGenerator({ formData, onGenerated }: AIProp
     if (!formData.location || !formData.sizeInSquareMeters || !formData.currentCondition) {
       toast({
         title: "Dados incompletos",
-        description: "Por favor, preencha a localização, tamanho e condição atual primeiro.",
+        description: "Preencha a localização, tamanho e condição para a IA trabalhar.",
         variant: "destructive",
       });
       return;
@@ -34,6 +35,7 @@ export function AIPropertyDescriptionGenerator({ formData, onGenerated }: AIProp
 
     setLoading(true);
     try {
+      // Chamada segura para a Server Action
       const result = await generatePropertyDescription({
         propertyType: formData.propertyType,
         location: formData.location,
@@ -47,13 +49,13 @@ export function AIPropertyDescriptionGenerator({ formData, onGenerated }: AIProp
       onGenerated(result.description);
       toast({
         title: "Descrição Gerada",
-        description: "A IA criou uma descrição incrível para o seu anúncio!",
+        description: "IA criou um texto profissional para o seu anúncio.",
       });
     } catch (error) {
       console.error(error);
       toast({
-        title: "Erro ao gerar",
-        description: "Não foi possível gerar a descrição no momento.",
+        title: "Erro na geração",
+        description: "Não foi possível contactar a IA. Tente novamente.",
         variant: "destructive",
       });
     } finally {
@@ -67,10 +69,10 @@ export function AIPropertyDescriptionGenerator({ formData, onGenerated }: AIProp
       variant="outline" 
       onClick={handleGenerate}
       disabled={loading}
-      className="flex items-center gap-2 border-primary/50 text-primary hover:bg-primary/5"
+      className="flex items-center gap-2 border-primary/50 text-primary hover:bg-primary/5 rounded-xl h-10 px-4"
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-      {loading ? "Gerando..." : "Melhorar com IA"}
+      {loading ? "A processar..." : "Melhorar com IA"}
     </Button>
   );
 }
