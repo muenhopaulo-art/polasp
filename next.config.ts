@@ -32,8 +32,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, webpack }) => {
     if (!isServer) {
+      // Ignorar módulos do Node.js no lado do cliente
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -51,15 +52,28 @@ const nextConfig: NextConfig = {
         zlib: false,
         constants: false,
         readline: false,
+        url: false,
+        vm: false,
+        async_hooks: false,
+        process: false,
+        buffer: false,
+        util: false,
       };
       
-      // Ignorar explicitamente pacotes de telemetria e grpc que causam erros no build estático
+      // Tratar o prefixo 'node:' que causa erros no Webpack 5
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: any) => {
+          resource.request = resource.request.replace(/^node:/, '');
+        })
+      );
+
+      // Regra agressiva para ignorar pacotes de telemetria e servidor
       config.module = {
         ...config.module,
         rules: [
           ... (config.module.rules || []),
           {
-            test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider/,
+            test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider|node-fetch/,
             use: 'null-loader',
           },
         ],
