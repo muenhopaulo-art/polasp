@@ -45,6 +45,24 @@ const nextConfig: NextConfig = {
         os: false,
         stream: false,
         dns: false,
+        crypto: false,
+        http: false,
+        https: false,
+        zlib: false,
+        constants: false,
+        readline: false,
+      };
+      
+      // Ignorar explicitamente pacotes de telemetria e grpc que causam erros no build estático
+      config.module = {
+        ...config.module,
+        rules: [
+          ... (config.module.rules || []),
+          {
+            test: /@opentelemetry|@genkit-ai\/core\/lib\/tracing|node-telemetry-provider/,
+            use: 'null-loader',
+          },
+        ],
       };
     }
     return config;

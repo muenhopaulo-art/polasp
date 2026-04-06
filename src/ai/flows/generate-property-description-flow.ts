@@ -48,13 +48,12 @@ export type GeneratePropertyDescriptionOutput = z.infer<
 >;
 
 /**
- * Nota: Devido à exportação estática (Capacitor), esta função tenta executar Genkit no cliente.
- * Se o plugin do Google AI exigir um ambiente seguro (API Key), pode falhar no telemóvel sem um backend.
+ * Nota: Devido à exportação estática (Capacitor), esta função executa Genkit no cliente.
+ * O Webpack está configurado para ignorar dependências de servidor.
  */
 export async function generatePropertyDescription(
   input: GeneratePropertyDescriptionInput
 ): Promise<GeneratePropertyDescriptionOutput> {
-  // Chamada direta do fluxo sem 'use server' para compatibilidade com build estático
   return generatePropertyDescriptionFlow(input);
 }
 
@@ -96,7 +95,7 @@ const generatePropertyDescriptionFlow = ai.defineFlow(
       const {output} = await prompt(input);
       return output!;
     } catch (e) {
-      console.error("AI Generation failed in static build:", e);
+      console.error("AI Generation failed:", e);
       return { 
         description: `Imóvel do tipo ${input.propertyType} localizado em ${input.location} com ${input.sizeInSquareMeters}m2. Excelente oportunidade para investimento.`
       };
