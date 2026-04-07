@@ -56,11 +56,16 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestProposal = () => {
-    if (isOwner || !isAvailable) return;
     if (!user || !profile) {
+      toast({
+        title: "Acesso Restrito",
+        description: "Por favor, inicie sessão para solicitar uma proposta.",
+      });
       router.push('/login');
       return;
     }
+
+    if (isOwner || !isAvailable) return;
 
     setIsSubmitting(true);
     
@@ -91,7 +96,26 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleSendCounterProposal = () => {
-    if (isOwner || !user || !profile || !isAvailable) return;
+    if (!user || !profile) {
+      toast({
+        title: "Acesso Restrito",
+        description: "Por favor, inicie sessão para enviar uma contraproposta.",
+      });
+      router.push('/login');
+      return;
+    }
+
+    if (isOwner || !isAvailable) return;
+    
+    if (!counterProposal || Number(counterProposal) <= 0) {
+      toast({
+        title: "Valor Inválido",
+        description: "Por favor, insira um valor válido para a contraproposta.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     const detailedMessage = `CONTRAPROPOSTA:
