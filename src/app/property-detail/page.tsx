@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock, Clock, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
@@ -139,7 +139,6 @@ function PropertyDetailContent() {
           </div>
         </div>
 
-        {/* Mosaico de Imagens com Suporte a Ecrã Total */}
         <div className="mb-10 group">
           <div className={`grid gap-2 overflow-hidden rounded-[2rem] bg-slate-200 relative ${
             images.length === 1 ? 'grid-cols-1' : 
@@ -197,9 +196,9 @@ function PropertyDetailContent() {
         </div>
       </main>
 
-      {/* Modal de Ecrã Total */}
       <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
         <DialogContent className="max-w-[100vw] h-[100vh] p-0 border-none bg-black/95 flex items-center justify-center z-[100]">
+          <DialogTitle className="sr-only">Visualização de Imagem em Ecrã Total</DialogTitle>
           {selectedImage && (
             <div className="relative w-full h-full flex items-center justify-center">
               <img src={selectedImage} className="max-w-full max-h-full object-contain" alt="Ecrã Total" />

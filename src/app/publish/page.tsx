@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, X } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -280,6 +280,7 @@ export default function PublishPage() {
 
       <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
         <DialogContent className="max-w-[100vw] h-[100vh] p-0 border-none bg-black/90 flex items-center justify-center z-[100]">
+          <DialogTitle className="sr-only">Visualização de Foto</DialogTitle>
           {selectedImage && (
             <div className="relative w-full h-full flex items-center justify-center">
               <img src={selectedImage} className="max-w-full max-h-full object-contain" alt="Fullscreen" />
