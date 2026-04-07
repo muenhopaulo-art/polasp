@@ -12,7 +12,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, AlertCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, AlertCircle, X, Maximize2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
@@ -21,17 +22,19 @@ import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescripti
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const APP_FEE_PERCENTAGE = 10;
+const MAX_IMAGES = 3;
 
 export default function PublishPage() {
   const router = useRouter();
   const db = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -51,7 +54,18 @@ export default function PublishPage() {
     maxDuration: 12,
   });
 
-  // Exemplo Prático: Gestão de Permissões de Câmara (Hidratação Segura)
+  // Proteção de Login
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      toast({
+        title: "Acesso Restrito",
+        description: "Inicie sessão para publicar o seu imóvel.",
+        variant: "destructive"
+      });
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
   useEffect(() => {
     if (showCamera) {
       const getCameraPermission = async () => {
@@ -105,23 +119,38 @@ export default function PublishPage() {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
-      if (context) {
+      if (context && imagePreviews.length < MAX_IMAGES) {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        setImagePreview(canvas.toDataURL('image/jpeg', 0.8));
+        const newImage = canvas.toDataURL('image/jpeg', 0.8);
+        setImagePreviews(prev => [...prev, newImage]);
         setShowCamera(false);
       }
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
+    const files = Array.from(e.target.files || []);
+    const remainingSlots = MAX_IMAGES - imagePreviews.length;
+    const filesToProcess = files.slice(0, remainingSlots);
+
+    filesToProcess.forEach(file => {
       const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.onloadend = () => {
+        setImagePreviews(prev => {
+          if (prev.length < MAX_IMAGES) {
+            return [...prev, reader.result as string];
+          }
+          return prev;
+        });
+      };
       reader.readAsDataURL(file);
-    }
+    });
+  };
+
+  const removeImage = (index: number) => {
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,7 +159,7 @@ export default function PublishPage() {
       router.push('/login');
       return;
     }
-    if (!imagePreview) {
+    if (imagePreviews.length === 0) {
       toast({ title: "Foto Obrigatória", description: "Adicione pelo menos uma imagem do imóvel.", variant: "destructive" });
       return;
     }
@@ -159,7 +188,7 @@ export default function PublishPage() {
         minDownPaymentValue: Number(formData.minDownPaymentValue) || priceCalculations.finalPrice,
         maxDurationMonths: formData.maxDuration
       },
-      images: [imagePreview],
+      images: imagePreviews,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -167,6 +196,8 @@ export default function PublishPage() {
     toast({ title: "Anúncio Publicado!", description: "O seu imóvel já está visível para milhares de angolanos." });
     setTimeout(() => router.push('/my-properties'), 2000);
   };
+
+  if (isUserLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -181,13 +212,51 @@ export default function PublishPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             <Card className="rounded-[2rem] border-none shadow-xl overflow-hidden bg-white">
               <CardHeader className="p-6 md:p-8">
-                <CardTitle className="text-lg font-black flex items-center gap-2 uppercase tracking-tighter">
-                  <ImageIcon className="h-5 w-5 text-accent" /> Fotos do Imóvel
-                </CardTitle>
-                <CardDescription className="text-xs font-bold text-slate-400">Capte ou escolha as melhores imagens do seu terreno ou casa.</CardDescription>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle className="text-lg font-black flex items-center gap-2 uppercase tracking-tighter">
+                      <ImageIcon className="h-5 w-5 text-accent" /> Fotos do Imóvel
+                    </CardTitle>
+                    <CardDescription className="text-xs font-bold text-slate-400">Adicione até {MAX_IMAGES} fotos. Clique para ver em ecrã total.</CardDescription>
+                  </div>
+                  <Badge variant="outline" className="font-black text-xs">{imagePreviews.length}/{MAX_IMAGES}</Badge>
+                </div>
               </CardHeader>
               <CardContent className="px-4 pb-8 md:px-8">
-                <div className="flex flex-col items-center justify-center border-4 border-dashed border-slate-100 rounded-[2rem] p-6 bg-slate-50/50 min-h-[250px] md:min-h-[300px] relative overflow-hidden text-center">
+                <div className="space-y-4">
+                  {/* Mosaico de Previsão */}
+                  {imagePreviews.length > 0 && !showCamera && (
+                    <div className={`grid gap-2 ${
+                      imagePreviews.length === 1 ? 'grid-cols-1' : 
+                      imagePreviews.length === 2 ? 'grid-cols-2' : 'grid-cols-2'
+                    }`}>
+                      {imagePreviews.map((img, idx) => (
+                        <div 
+                          key={idx} 
+                          className={`relative group rounded-2xl overflow-hidden border-2 border-white shadow-md ${
+                            imagePreviews.length === 3 && idx === 0 ? 'row-span-2' : 'aspect-square'
+                          }`}
+                        >
+                          <img 
+                            src={img} 
+                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" 
+                            alt={`Preview ${idx + 1}`}
+                            onClick={() => setSelectedImage(img)}
+                          />
+                          <Button 
+                            type="button" 
+                            variant="destructive" 
+                            size="icon" 
+                            className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => { e.stopPropagation(); removeImage(idx); }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {showCamera ? (
                     <div className="w-full space-y-4 animate-in fade-in zoom-in-95">
                       <video ref={videoRef} className="w-full rounded-2xl shadow-2xl border-4 border-white" autoPlay muted playsInline />
@@ -196,31 +265,26 @@ export default function PublishPage() {
                         <Button type="button" variant="outline" onClick={() => setShowCamera(false)} className="rounded-xl h-14 text-xs font-bold">Cancelar</Button>
                       </div>
                     </div>
-                  ) : imagePreview ? (
-                    <div className="relative w-full group">
-                      <img src={imagePreview} className="w-full rounded-2xl shadow-xl border-4 border-white" alt="Preview" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col md:flex-row items-center justify-center gap-3 p-4">
-                        <Button type="button" onClick={() => setShowCamera(true)} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs font-black"><Camera className="mr-2 h-4 w-4" /> Câmara</Button>
-                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="secondary" className="rounded-xl h-12 w-full md:w-auto text-xs font-black"><ImageIcon className="mr-2 h-4 w-4" /> Galeria</Button>
+                  ) : imagePreviews.length < MAX_IMAGES && (
+                    <div className="flex flex-col items-center justify-center border-4 border-dashed border-slate-100 rounded-[2rem] p-6 bg-slate-50/50 min-h-[150px] relative overflow-hidden text-center">
+                      <div className="space-y-4">
+                        <div className="h-12 w-12 bg-white rounded-xl flex items-center justify-center mx-auto shadow-sm">
+                          <Camera className="h-6 w-6 text-slate-300" />
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Button type="button" onClick={() => setShowCamera(true)} className="rounded-xl h-12 px-6 bg-primary hover:bg-primary/90 font-black gap-2 text-xs uppercase tracking-widest">
+                            <Camera className="h-4 w-4" /> Câmara
+                          </Button>
+                          <Button type="button" onClick={() => fileInputRef.current?.click()} variant="outline" className="rounded-xl h-12 px-6 border-primary text-primary font-black gap-2 text-xs uppercase tracking-widest">
+                            <ImageIcon className="h-4 w-4" /> Galeria
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      <div className="h-16 w-16 bg-white rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-                        <Camera className="h-8 w-8 text-slate-300" />
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <Button type="button" onClick={() => setShowCamera(true)} className="rounded-xl h-14 px-8 bg-primary hover:bg-primary/90 font-black gap-2 text-xs uppercase tracking-widest">
-                          <Camera className="h-5 w-5" /> Usar Câmara
-                        </Button>
-                        <Button type="button" onClick={() => fileInputRef.current?.click()} variant="outline" className="rounded-xl h-14 px-8 border-primary text-primary font-black gap-2 text-xs uppercase tracking-widest">
-                          <ImageIcon className="h-5 w-5" /> Galeria
-                        </Button>
-                      </div>
+                      <input type="file" accept="image/*" multiple className="hidden" ref={fileInputRef} onChange={handleFileChange} />
                     </div>
                   )}
-                  <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
                 </div>
+
                 {hasCameraPermission === false && showCamera && (
                   <Alert variant="destructive" className="mt-4 rounded-xl">
                     <AlertCircle className="h-4 w-4" />
@@ -231,6 +295,7 @@ export default function PublishPage() {
               </CardContent>
             </Card>
 
+            {/* Restante do Formulário... */}
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -418,6 +483,25 @@ export default function PublishPage() {
           </form>
         </div>
       </main>
+
+      {/* Visualizador de Ecrã Total */}
+      <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
+        <DialogContent className="max-w-[95vw] h-[90vh] p-0 border-none bg-black/90 flex items-center justify-center">
+          {selectedImage && (
+            <div className="relative w-full h-full flex items-center justify-center">
+              <img src={selectedImage} className="max-w-full max-h-full object-contain" alt="Full Screen View" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full"
+                onClick={() => setSelectedImage(null)}
+              >
+                <X className="h-6 w-6" />
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -6,9 +6,10 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock, Clock } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock, Clock, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Property } from '@/types/property';
@@ -35,6 +36,7 @@ function PropertyDetailContent() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFavoriting, setIsFavoriting] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   
   const propertyRef = useMemoFirebase(() => {
     return id ? doc(db, 'public_imoveis', id) : null;
@@ -58,6 +60,7 @@ function PropertyDetailContent() {
   const isFavorite = profile?.favoriteIds?.includes(property.id);
   const isSold = property.status === 'vendido';
   const inNegotiation = property.status === 'negociacao';
+  const images = property.images || [];
 
   const handleShare = async () => {
     try {
@@ -145,9 +148,46 @@ function PropertyDetailContent() {
           </div>
         </div>
 
-        <div className="relative rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-2xl aspect-video mb-10 border-4 md:border-8 border-white">
-          {isSold && <div className="absolute inset-0 z-10 bg-slate-900/60 flex items-center justify-center"><div className="border-4 md:border-8 border-white text-white px-6 md:px-10 py-3 md:py-6 text-2xl md:text-5xl font-black uppercase -rotate-12 shadow-2xl">VENDIDO</div></div>}
-          <img src={property.images[0]} className="w-full h-full object-cover" alt={property.title} />
+        {/* Mosaico de Imagens com Suporte a Ecrã Total */}
+        <div className="mb-10 group">
+          <div className={`grid gap-2 overflow-hidden rounded-[2rem] md:rounded-[3rem] border-4 md:border-8 border-white shadow-2xl bg-slate-200 relative ${
+            images.length === 1 ? 'grid-cols-1' : 
+            images.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+          }`}>
+            {isSold && <div className="absolute inset-0 z-20 bg-slate-900/60 flex items-center justify-center pointer-events-none"><div className="border-4 md:border-8 border-white text-white px-6 md:px-10 py-3 md:py-6 text-2xl md:text-5xl font-black uppercase -rotate-12 shadow-2xl">VENDIDO</div></div>}
+            
+            {images.length === 1 && (
+              <div className="aspect-video relative cursor-pointer" onClick={() => setSelectedImage(images[0])}>
+                <img src={images[0]} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt={property.title} />
+                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Maximize2 className="text-white h-10 w-10" />
+                </div>
+              </div>
+            )}
+
+            {images.length === 2 && images.map((img, idx) => (
+              <div key={idx} className="aspect-square relative cursor-pointer" onClick={() => setSelectedImage(img)}>
+                <img src={img} className="w-full h-full object-cover hover:scale-105 transition-transform" alt={`${property.title} ${idx + 1}`} />
+              </div>
+            ))}
+
+            {images.length >= 3 && (
+              <>
+                <div className="col-span-2 aspect-video relative cursor-pointer" onClick={() => setSelectedImage(images[0])}>
+                  <img src={images[0]} className="w-full h-full object-cover hover:scale-105 transition-transform" alt={property.title} />
+                </div>
+                <div className="grid grid-rows-2 gap-2">
+                  <div className="relative cursor-pointer" onClick={() => setSelectedImage(images[1])}>
+                    <img src={images[1]} className="w-full h-full object-cover hover:scale-105 transition-transform" alt={property.title} />
+                  </div>
+                  <div className="relative cursor-pointer" onClick={() => setSelectedImage(images[2])}>
+                    <img src={images[2]} className="w-full h-full object-cover hover:scale-105 transition-transform" alt={property.title} />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-4 text-center">Clique em qualquer foto para ver em ecrã total</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -191,6 +231,25 @@ function PropertyDetailContent() {
           </div>
         </div>
       </main>
+
+      {/* Modal de Ecrã Total */}
+      <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
+        <DialogContent className="max-w-[100vw] h-[100vh] p-0 border-none bg-black/95 flex items-center justify-center z-[100]">
+          {selectedImage && (
+            <div className="relative w-full h-full flex items-center justify-center">
+              <img src={selectedImage} className="max-w-full max-h-full object-contain select-none" alt="Full Screen" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-6 right-6 text-white hover:bg-white/20 rounded-full h-12 w-12"
+                onClick={() => setSelectedImage(null)}
+              >
+                <X className="h-8 w-8" />
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
