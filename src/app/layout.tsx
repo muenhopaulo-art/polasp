@@ -8,12 +8,6 @@ import { FirebaseClientProvider } from '@/firebase';
 export const metadata: Metadata = {
   title: 'LarAngola Imóveis | Terrenos e Casas em Angola',
   description: 'A plataforma líder para aquisição de terrenos e casas inacabadas em Angola com simulação de parcelamento.',
-  manifest: '/manifest.json',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'LarAngola',
-  },
 };
 
 export const viewport: Viewport = {
