@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -75,7 +76,7 @@ export default function Home() {
               Seu Futuro Lar em <span className="text-accent">Angola</span> Começa Aqui
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground font-body px-4">
-              Encontre terrenos exclusivos e casas prontas ou inacabadas com planos de pagamento parcelado.
+              Encontre terrenos exclusivos e casas prontas ou inacabadas com planos de pagamento parcelado na <span className="font-bold">polasp</span>.
             </p>
           </div>
 
@@ -185,9 +186,9 @@ export default function Home() {
       <footer className="bg-primary text-white py-12 md:py-20 mt-auto hidden md:block">
         <div className="container px-4 mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-2 space-y-6">
-            <h2 className="text-3xl font-bold font-headline">LarAngola Imóveis</h2>
+            <h2 className="text-3xl font-bold font-headline">polasp</h2>
             <p className="text-primary-foreground/80 max-w-md">
-              A maior plataforma especializada na aquisição de propriedades em Angola. Facilitamos a compra através de tecnologia e confiança.
+              A polasp é a maior plataforma especializada na aquisição de propriedades em Angola. Facilitamos a compra através de tecnologia e confiança.
             </p>
           </div>
           <div>
@@ -202,13 +203,13 @@ export default function Home() {
             <h3 className="text-xl font-bold font-headline mb-4">Contato</h3>
             <ul className="space-y-2 text-primary-foreground/80">
               <li>Luanda, Angola</li>
-              <li>contato@larangola.ao</li>
+              <li>contato@polasp.ao</li>
               <li>+244 923 000 000</li>
             </ul>
           </div>
         </div>
         <div className="container px-4 mx-auto mt-20 pt-8 border-t border-white/10 text-center text-primary-foreground/60 text-sm">
-          © {new Date().getFullYear()} LarAngola Imóveis. Todos os direitos reservados.
+          © {new Date().getFullYear()} polasp. Todos os direitos reservados.
         </div>
       </footer>
     </div>

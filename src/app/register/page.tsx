@@ -62,7 +62,7 @@ export default function RegisterPage() {
     
     // Normalizar telefone (remover espaços e criar email sintético para o Firebase Auth)
     const normalizedPhone = formData.numeroTelefone.replace(/\s+/g, '');
-    const syntheticEmail = `${normalizedPhone}@larangola.ao`;
+    const syntheticEmail = `${normalizedPhone}@polasp.ao`;
     
     initiateEmailSignUp(auth, syntheticEmail, formData.password);
     
@@ -104,7 +104,7 @@ export default function RegisterPage() {
                 <UserPlus className="h-8 w-8 text-white" />
               </div>
               <CardTitle className="text-3xl font-headline font-bold">Criar Conta</CardTitle>
-              <CardDescription className="text-white/90 mt-2">Comece a sua jornada imobiliária hoje</CardDescription>
+              <CardDescription className="text-white/90 mt-2">Comece a sua jornada na polasp hoje</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-10 space-y-5 bg-white">
               {error && (

@@ -6,8 +6,8 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'LarAngola Imóveis | Terrenos e Casas em Angola',
-  description: 'A plataforma líder para aquisição de terrenos e casas inacabadas em Angola com simulação de parcelamento.',
+  title: 'polasp | Terrenos e Casas em Angola',
+  description: 'A plataforma polasp é líder para aquisição de terrenos e casas inacabadas em Angola com simulação de parcelamento.',
 };
 
 export const viewport: Viewport = {

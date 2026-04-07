@@ -62,7 +62,7 @@ export default function LoginPage() {
     
     // Normalizar telefone e converter para o formato interno
     const normalizedPhone = phoneNumber.replace(/\s+/g, '');
-    const syntheticEmail = `${normalizedPhone}@larangola.ao`;
+    const syntheticEmail = `${normalizedPhone}@polasp.ao`;
     
     initiateEmailSignIn(auth, syntheticEmail, password);
   };
@@ -78,7 +78,7 @@ export default function LoginPage() {
                 <LogIn className="h-8 w-8 text-white" />
               </div>
               <CardTitle className="text-3xl font-headline font-bold">Bem-vindo de volta</CardTitle>
-              <CardDescription className="text-primary-foreground/90 mt-2">Aceda à sua conta LarAngola Imóveis</CardDescription>
+              <CardDescription className="text-primary-foreground/90 mt-2">Aceda à sua conta polasp</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-10 space-y-6 bg-white">
               {error && (

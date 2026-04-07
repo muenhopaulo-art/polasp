@@ -54,7 +54,7 @@ const prompt = ai.definePrompt({
   name: 'generatePropertyDescriptionPrompt',
   input: { schema: GeneratePropertyDescriptionInputSchema },
   output: { schema: GeneratePropertyDescriptionOutputSchema },
-  prompt: `Você é um corretor de imóveis especialista no mercado de Angola (LarAngola Imóveis).
+  prompt: `Você é um corretor de imóveis especialista no mercado de Angola trabalhando para a polasp.
   Crie uma descrição atraente e profissional para o seguinte imóvel:
   
   Tipo: {{propertyType}}
@@ -63,7 +63,7 @@ const prompt = ai.definePrompt({
   Condição: {{currentCondition}}
   Pagamento: {{paymentOptions}}
   
-  Use um tom persuasivo, destaque a segurança do negócio e a valorização da zona.`,
+  Use um tom persuasivo, destaque a segurança do negócio mediado pela polasp e a valorização da zona.`,
 });
 
 export async function generatePropertyDescription(
@@ -75,7 +75,7 @@ export async function generatePropertyDescription(
   } catch (e) {
     console.error("Erro na geração de IA:", e);
     return { 
-      description: `Excelente oportunidade em ${input.location}! Este imóvel do tipo ${input.propertyType} possui ${input.sizeInSquareMeters}m² de área total. Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Entre em contacto para mais informações.`
+      description: `Excelente oportunidade em ${input.location}! Este imóvel do tipo ${input.propertyType} possui ${input.sizeInSquareMeters}m² de área total. Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Entre em contacto com a polasp para mais informações.`
     };
   }
 }

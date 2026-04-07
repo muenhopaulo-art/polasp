@@ -64,7 +64,7 @@ function PropertyDetailContent() {
   const handleShare = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: `LarAngola: ${property.title}`, url: window.location.href });
+        await navigator.share({ title: `polasp: ${property.title}`, url: window.location.href });
       } else {
         await navigator.clipboard.writeText(window.location.href);
         toast({ title: "Link Copiado", description: "O link foi copiado para a área de transferência." });

@@ -38,7 +38,7 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <Link href="/" className="flex items-center space-x-2">
             <span className="text-xl md:text-2xl font-bold font-headline text-primary">
-              LarAngola <span className="text-accent">Imóveis</span>
+              polasp
             </span>
           </Link>
         </div>

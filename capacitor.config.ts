@@ -2,8 +2,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'ao.larangola.imoveis',
-  appName: 'LarAngola Imóveis',
+  appId: 'ao.polasp.app',
+  appName: 'polasp',
   webDir: 'out',
   server: {
     androidScheme: 'https'

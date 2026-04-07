@@ -96,7 +96,7 @@ export default function AdminPanel() {
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 bg-slate-50">
         <AlertTriangle className="h-16 w-16 text-red-500" />
         <h1 className="text-2xl font-black uppercase tracking-tighter">Acesso Negado</h1>
-        <p className="text-slate-500 max-w-sm">Este terminal é restrito à equipa LarAngola.</p>
+        <p className="text-slate-500 max-w-sm">Este terminal é restrito à equipa polasp.</p>
         <Button asChild variant="outline" className="rounded-xl"><Link href="/">Voltar</Link></Button>
       </div>
     );
@@ -111,7 +111,7 @@ export default function AdminPanel() {
               <ShieldAlert className="h-5 w-5 md:h-6 md:w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xs md:text-sm font-black uppercase tracking-widest text-slate-900">LarAngola <span className="text-red-600">Business</span></h1>
+              <h1 className="text-xs md:text-sm font-black uppercase tracking-widest text-slate-900">polasp <span className="text-red-600">Business</span></h1>
               <p className="text-[8px] md:text-[10px] text-slate-400 uppercase font-bold">Terminal de Mediação</p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function AdminPanel() {
                           <div className="bg-slate-100 p-8 rounded-[2rem] text-center space-y-3">
                             <PauseCircle className="h-10 w-10 mx-auto text-slate-300" />
                             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Aguardando decisão do vendedor</p>
-                            <p className="text-[8px] text-slate-400 uppercase">A mediação LarAngola só inicia após aceitação da simulação.</p>
+                            <p className="text-[8px] text-slate-400 uppercase">A mediação polasp só inicia após aceitação da simulação.</p>
                           </div>
                         )}
                       </div>
