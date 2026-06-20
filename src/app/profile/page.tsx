@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Settings, LogOut, FileText, Heart, Bell, ChevronRight, History, Phone, Loader2, User, Globe, ShieldCheck } from 'lucide-react';
+import { Settings, LogOut, FileText, Heart, Bell, ChevronRight, History, Phone, Loader2, User, Globe, ShieldCheck, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -98,7 +98,7 @@ export default function ProfilePage() {
                 {profile?.isAdmin && <ShieldCheck className="h-5 w-5 text-red-500" />}
               </div>
               <div className="flex flex-wrap justify-center md:justify-start gap-3 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {profile?.pais || 'Angola'}</span>
+                <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {profile?.provincia || 'Luanda'}</span>
                 <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {profile?.numeroTelefone || 'N/A'}</span>
               </div>
               <div className="flex gap-2 mt-3 justify-center md:justify-start">

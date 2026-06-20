@@ -15,9 +15,9 @@
           "type": "string",
           "description": "Full name of the user."
         },
-        "pais": {
+        "provincia": {
           "type": "string",
-          "description": "Country of residence of the user."
+          "description": "Province of residence of the user in Angola."
         },
         "numeroTelefone": {
           "type": "string",
@@ -41,7 +41,7 @@
       "required": [
         "id",
         "nome",
-        "pais",
+        "provincia",
         "numeroTelefone",
         "dataRegistro"
       ]
@@ -57,26 +57,18 @@
         "sellerName": { "type": "string" },
         "title": { "type": "string" },
         "description": { "type": "string" },
-        "type": { "type": "string", "enum": ["terreno", "casa inacabada", "casa acabada"] },
-        "transactionType": { "type": "string", "enum": ["venda", "arrendamento"] },
+        "type": { "type": "string", "enum": ["casa", "apartamento", "quarto", "escritorio"] },
+        "transactionType": { "type": "string", "enum": ["arrendamento"] },
         "currentCondition": { "type": "string" },
-        "basePrice": { "type": "number" },
-        "finalPrice": { "type": "number" },
-        "commissionStrategy": { "type": "string" },
         "price": { "type": "number" },
         "location": { "type": "string" },
-        "sizeInSquareMeters": { "type": "number" },
         "images": { "type": "array", "items": { "type": "string" } },
         "isPublished": { "type": "boolean" },
-        "status": { "type": "string", "enum": ["disponivel", "negociacao", "vendido"] },
-        "allowNegotiation": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["disponivel", "negociacao", "arrendado"] },
         "paymentTerms": {
           "type": "object",
           "properties": {
-            "fullPaymentOnly": { "type": "boolean" },
-            "allowInstallments": { "type": "boolean" },
-            "minDownPaymentValue": { "type": "number" },
-            "maxDurationMonths": { "type": "number" }
+            "paymentFrequency": { "type": "string", "enum": ["1 mês", "3 meses", "6 meses", "1 ano"] }
           }
         },
         "createdAt": { "type": "string", "format": "date-time" },

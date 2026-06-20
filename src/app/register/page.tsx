@@ -7,13 +7,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserPlus, Lock, User, Globe, Phone, Loader2, AlertCircle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserPlus, Lock, User, MapPin, Phone, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore, initiateEmailSignUp, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+const PROVINCIAS_ANGOLA = [
+  "Bengo", "Benguela", "Bié", "Cabinda", "Cuando Cubango", 
+  "Cuanza Norte", "Cuanza Sul", "Cunene", "Huambo", "Huíla", 
+  "Luanda", "Lunda Norte", "Lunda Sul", "Malanje", "Moxico", 
+  "Namibe", "Uíge", "Zaire"
+];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,7 +31,7 @@ export default function RegisterPage() {
   const [formData, setFormData] = useState({
     nome: '',
     password: '',
-    pais: 'Angola',
+    provincia: 'Luanda',
     numeroTelefone: ''
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -60,7 +68,6 @@ export default function RegisterPage() {
     setIsLoading(true);
     setError(null);
     
-    // Normalizar telefone (remover espaços e criar email sintético para o Firebase Auth)
     const normalizedPhone = formData.numeroTelefone.replace(/\s+/g, '');
     const syntheticEmail = `${normalizedPhone}@polasp.ao`;
     
@@ -71,7 +78,7 @@ export default function RegisterPage() {
         const userProfile = {
           id: user.uid,
           nome: formData.nome,
-          pais: formData.pais,
+          provincia: formData.provincia,
           numeroTelefone: normalizedPhone,
           dataRegistro: new Date().toISOString()
         };
@@ -134,18 +141,20 @@ export default function RegisterPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label htmlFor="pais" className="font-bold text-muted-foreground ml-1">País</Label>
-                    <div className="relative">
-                      <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                      <Input 
-                        id="pais" 
-                        placeholder="Angola" 
-                        required 
-                        className="pl-12 h-12 rounded-2xl bg-muted/20 border-none shadow-inner"
-                        value={formData.pais}
-                        onChange={(e) => setFormData(prev => ({ ...prev, pais: e.target.value }))}
-                      />
-                    </div>
+                    <Label className="font-bold text-muted-foreground ml-1">Província</Label>
+                    <Select 
+                      value={formData.provincia} 
+                      onValueChange={(v) => setFormData(prev => ({ ...prev, provincia: v }))}
+                    >
+                      <SelectTrigger className="h-12 rounded-2xl bg-muted/20 border-none shadow-inner font-medium">
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border-none shadow-2xl max-h-60">
+                        {PROVINCIAS_ANGOLA.map(prov => (
+                          <SelectItem key={prov} value={prov}>{prov}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="phone" className="font-bold text-muted-foreground ml-1">Telefone</Label>
