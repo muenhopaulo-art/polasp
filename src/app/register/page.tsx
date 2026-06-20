@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -15,13 +14,7 @@ import { useAuth, useFirestore, initiateEmailSignUp, setDocumentNonBlocking } fr
 import { doc } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-const PROVINCIAS_ANGOLA = [
-  "Bengo", "Benguela", "Bié", "Cabinda", "Cuando Cubango", 
-  "Cuanza Norte", "Cuanza Sul", "Cunene", "Huambo", "Huíla", 
-  "Luanda", "Lunda Norte", "Lunda Sul", "Malanje", "Moxico", 
-  "Namibe", "Uíge", "Zaire"
-];
+import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
 export default function RegisterPage() {
   const router = useRouter();

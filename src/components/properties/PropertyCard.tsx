@@ -1,4 +1,3 @@
-
 import Image from 'next/image';
 import Link from 'next/link';
 import { Property } from '@/types/property';
@@ -25,14 +24,10 @@ export function PropertyCard({ property }: PropertyCardProps) {
             alt={property.title}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-105"
-            data-ai-hint="modern apartment house"
           />
           <div className="absolute top-3 left-3 flex gap-2">
             <Badge className="bg-primary text-white capitalize border-none px-3 py-1 font-black text-[10px]">
               {property.type}
-            </Badge>
-            <Badge className="bg-blue-600 text-white border-none px-3 py-1 font-black text-[10px]">
-              Arrendamento
             </Badge>
           </div>
         </div>
@@ -40,15 +35,11 @@ export function PropertyCard({ property }: PropertyCardProps) {
           <h3 className="text-lg font-black font-headline mb-2 group-hover:text-primary transition-colors uppercase tracking-tight line-clamp-1">
             {property.title}
           </h3>
-          <div className="flex items-center text-slate-500 text-xs font-bold mb-4">
+          <div className="flex items-center text-slate-500 text-[10px] font-black uppercase tracking-widest mb-4">
             <MapPin className="h-3 w-3 mr-1 text-accent" />
-            {property.location}
+            {property.province} • {property.location}
           </div>
           <div className="flex items-center gap-4 text-xs font-black uppercase text-slate-400">
-            <div className="flex items-center gap-1.5">
-              <Maximize2 className="h-4 w-4 text-primary" />
-              {property.sizeInSquareMeters} m²
-            </div>
             <div className="flex items-center gap-1.5 text-blue-600">
               <Key className="h-4 w-4" />
               Verificado

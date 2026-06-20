@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, Suspense } from 'react';
@@ -6,7 +5,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, SlidersHorizontal, MapPin, Loader2, Key, Landmark } from 'lucide-react';
+import { Search, SlidersHorizontal, MapPin, Loader2, Key, Landmark, Banknote } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { 
   Select,
@@ -15,35 +14,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
-import { Property, TransactionType } from '@/types/property';
+import { Property } from '@/types/property';
+import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
 function PropertiesContent() {
   const searchParams = useSearchParams();
   const db = useFirestore();
   const initialType = searchParams.get('type') || 'todos';
-  const initialTransaction = (searchParams.get('transaction') as TransactionType) || 'venda';
+  const initialProvince = searchParams.get('province') || 'todos';
   
   const [searchTerm, setSearchTerm] = useState('');
   const [propertyType, setPropertyType] = useState(initialType);
-  const [transactionType, setTransactionType] = useState<TransactionType | 'todos'>(initialTransaction);
+  const [province, setProvince] = useState(initialProvince);
+  const [maxPrice, setMaxPrice] = useState<string>('');
 
   const propertiesQuery = useMemoFirebase(() => {
     let q = collection(db, 'public_imoveis');
     let baseQuery = query(q, where('isPublished', '==', true), where('status', '==', 'disponivel'));
     
-    if (transactionType !== 'todos' && propertyType !== 'todos') {
-      return query(baseQuery, where('transactionType', '==', transactionType), where('type', '==', propertyType));
-    } else if (transactionType !== 'todos') {
-      return query(baseQuery, where('transactionType', '==', transactionType));
+    // O Firestore tem limitações com múltiplos 'where' em campos diferentes se usarmos desigualdades,
+    // então filtramos por tipo e província no servidor e preço no cliente para flexibilidade.
+    if (province !== 'todos' && propertyType !== 'todos') {
+      return query(baseQuery, where('province', '==', province), where('type', '==', propertyType));
+    } else if (province !== 'todos') {
+      return query(baseQuery, where('province', '==', province));
     } else if (propertyType !== 'todos') {
       return query(baseQuery, where('type', '==', propertyType));
     }
     
     return baseQuery;
-  }, [db, propertyType, transactionType]);
+  }, [db, propertyType, province]);
 
   const { data: properties, isLoading } = useCollection<Property>(propertiesQuery);
 
@@ -52,65 +54,88 @@ function PropertiesContent() {
     return properties.filter(prop => {
       const matchesSearch = prop.title?.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             prop.location?.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesSearch;
+      
+      const priceVal = Number(maxPrice);
+      const matchesPrice = !maxPrice || prop.price <= priceVal;
+
+      return matchesSearch && matchesPrice;
     });
-  }, [searchTerm, properties]);
+  }, [searchTerm, properties, maxPrice]);
 
   return (
     <main className="container px-4 mx-auto pt-8">
       <div className="max-w-6xl mx-auto flex flex-col gap-8">
         <div className="space-y-3">
           <h1 className="text-3xl md:text-5xl font-black font-headline text-slate-900 uppercase tracking-tighter">Explorar Montra</h1>
-          <p className="text-slate-500 text-sm font-medium">As melhores oportunidades imobiliárias em Angola, agora ao seu alcance.</p>
+          <p className="text-slate-500 text-sm font-medium">Casas e apartamentos verificados em toda Angola.</p>
         </div>
 
         <div className="bg-white p-6 md:p-8 rounded-[2.5rem] shadow-xl border-none space-y-6">
-          <div className="flex flex-col md:flex-row gap-6">
-            <Tabs 
-              value={transactionType} 
-              onValueChange={(v) => setTransactionType(v as any)} 
-              className="w-full md:w-auto"
-            >
-              <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full md:w-auto">
-                <TabsTrigger value="venda" className="rounded-xl px-8 h-12 font-black uppercase text-[10px] data-[state=active]:bg-primary data-[state=active]:text-white">
-                  <Landmark className="h-3 w-3 mr-2" /> Comprar
-                </TabsTrigger>
-                <TabsTrigger value="arrendamento" className="rounded-xl px-8 h-12 font-black uppercase text-[10px] data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-                  <Key className="h-3 w-3 mr-2" /> Arrendar
-                </TabsTrigger>
-                <TabsTrigger value="todos" className="rounded-xl px-8 h-12 font-black uppercase text-[10px] data-[state=active]:bg-slate-900 data-[state=active]:text-white">
-                  Tudo
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
-              <Input 
-                placeholder="Bairro, cidade ou título..." 
-                className="pl-12 h-14 bg-slate-50 border-none rounded-2xl font-bold placeholder:text-slate-300"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+            <Input 
+              placeholder="Pesquisar por bairro ou título..." 
+              className="pl-12 h-14 bg-slate-50 border-none rounded-2xl font-bold placeholder:text-slate-300"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
           
-          <div className="flex flex-wrap gap-4">
-            <Select value={propertyType} onValueChange={setPropertyType}>
-              <SelectTrigger className="h-12 w-full md:w-48 bg-slate-50 border-none rounded-xl font-black uppercase text-[10px] tracking-widest px-6">
-                <SelectValue placeholder="Tipo de Imóvel" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="todos">Todos os tipos</SelectItem>
-                <SelectItem value="terreno">Terrenos</SelectItem>
-                <SelectItem value="casa inacabada">Casas Inacabadas</SelectItem>
-                <SelectItem value="casa acabada">Casas Acabadas</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Província</span>
+              <Select value={province} onValueChange={setProvince}>
+                <SelectTrigger className="h-12 w-full bg-slate-50 border-none rounded-xl font-bold text-xs px-6">
+                  <SelectValue placeholder="Onde?" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl max-h-60">
+                  <SelectItem value="todos">Todas as Províncias</SelectItem>
+                  {PROVINCIAS_ANGOLA.map(p => (
+                    <SelectItem key={p} value={p}>{p}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-            <Button variant="outline" className="h-12 flex-1 md:flex-none gap-2 border-slate-200 text-slate-900 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-slate-50">
-              <SlidersHorizontal className="h-4 w-4" /> Mais Filtros
-            </Button>
+            <div className="space-y-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Tipo de Imóvel</span>
+              <Select value={propertyType} onValueChange={setPropertyType}>
+                <SelectTrigger className="h-12 w-full bg-slate-50 border-none rounded-xl font-bold text-xs px-6">
+                  <SelectValue placeholder="O quê?" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="todos">Todos os tipos</SelectItem>
+                  <SelectItem value="casa">Casas / Vivendas</SelectItem>
+                  <SelectItem value="apartamento">Apartamentos</SelectItem>
+                  <SelectItem value="quarto">Quartos</SelectItem>
+                  <SelectItem value="escritorio">Escritórios</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Renda Máxima (AOA)</span>
+              <div className="relative">
+                <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                <Input 
+                  type="number"
+                  placeholder="Até..." 
+                  className="pl-10 h-12 bg-slate-50 border-none rounded-xl font-bold text-xs"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-end">
+              <Button 
+                variant="outline" 
+                onClick={() => {setSearchTerm(''); setPropertyType('todos'); setProvince('todos'); setMaxPrice('');}}
+                className="h-12 w-full gap-2 border-slate-100 text-slate-400 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-slate-50"
+              >
+                Limpar Filtros
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -134,9 +159,6 @@ function PropertiesContent() {
                   <h3 className="text-xl font-black uppercase tracking-tighter text-slate-900">Nenhum imóvel encontrado</h3>
                   <p className="text-slate-400 text-sm font-medium">Tente ajustar os filtros ou pesquisar noutra localização.</p>
                 </div>
-                <Button variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest" onClick={() => {setSearchTerm(''); setPropertyType('todos'); setTransactionType('todos');}}>
-                  Limpar todos os filtros
-                </Button>
               </div>
             )}
           </div>

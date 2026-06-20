@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -11,13 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Loader2, Image as ImageIcon, CheckCircle2, X, Wallet } from 'lucide-react';
+import { Loader2, Image as ImageIcon, CheckCircle2, X, Wallet, MapPin } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { PropertyType, PaymentFrequency } from '@/types/property';
+import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
 const MAX_IMAGES = 6;
 
@@ -35,8 +35,9 @@ export default function PublishPage() {
     title: '',
     description: '',
     propertyType: 'casa' as PropertyType,
+    province: 'Luanda',
     location: '',
-    price: '', // Renda mensal
+    price: '',
     paymentFrequency: '1 mês' as PaymentFrequency,
     currentCondition: 'Em excelente estado',
   });
@@ -89,6 +90,7 @@ export default function PublishPage() {
       description: formData.description,
       type: formData.propertyType,
       transactionType: 'arrendamento',
+      province: formData.province,
       location: formData.location,
       basePrice: numericPrice,
       finalPrice: numericPrice,
@@ -113,7 +115,7 @@ export default function PublishPage() {
       updatedAt: new Date().toISOString(),
     });
 
-    toast({ title: "Imóvel Publicado!", description: "O seu imóvel já está na montra de arrendamentos." });
+    toast({ title: "Imóvel Publicado!", description: "O seu imóvel já está na montra." });
     setTimeout(() => router.push('/my-properties'), 1500);
   };
 
@@ -134,7 +136,7 @@ export default function PublishPage() {
               <CardHeader className="p-6 md:p-8">
                 <div className="flex justify-between items-center">
                   <div>
-                    <CardTitle className="text-lg font-black uppercase tracking-tighter">Fotos da Casa</CardTitle>
+                    <CardTitle className="text-lg font-black uppercase tracking-tighter">Fotos do Imóvel</CardTitle>
                     <CardDescription className="text-xs font-bold text-slate-400">Máximo {MAX_IMAGES} fotos.</CardDescription>
                   </div>
                   <Badge variant="outline" className="font-black text-xs">{imagePreviews.length}/{MAX_IMAGES}</Badge>
@@ -197,9 +199,22 @@ export default function PublishPage() {
                 </div>
               </div>
               
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Localização</Label>
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Província</Label>
+                  <Select value={formData.province} onValueChange={(v) => setFormData(p => ({...p, province: v}))}>
+                    <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {PROVINCIAS_ANGOLA.map(prov => (
+                        <SelectItem key={prov} value={prov}>{prov}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Bairro / Zona</Label>
                   <Input required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
                 </div>
               </div>

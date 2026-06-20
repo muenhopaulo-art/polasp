@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
@@ -16,6 +15,7 @@ import { useFirestore, useUser, useDoc, useMemoFirebase, updateDocumentNonBlocki
 import { doc } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Property, TransactionType, PaymentFrequency } from '@/types/property';
+import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
 function EditPropertyContent() {
   const router = useRouter();
@@ -33,7 +33,7 @@ function EditPropertyContent() {
     title: '',
     description: '',
     propertyType: 'casa' as any,
-    transactionType: 'arrendamento' as TransactionType,
+    province: 'Luanda',
     location: '',
     price: '',
     paymentFrequency: '1 mês' as PaymentFrequency,
@@ -51,7 +51,7 @@ function EditPropertyContent() {
         title: property.title || '',
         description: property.description || '',
         propertyType: property.type as any,
-        transactionType: property.transactionType || 'arrendamento',
+        province: property.province || 'Luanda',
         location: property.location || '',
         price: property.price?.toString() || '',
         paymentFrequency: property.paymentTerms?.paymentFrequency || '1 mês',
@@ -71,7 +71,7 @@ function EditPropertyContent() {
       title: formData.title,
       description: formData.description,
       type: formData.propertyType,
-      transactionType: 'arrendamento',
+      province: formData.province,
       location: formData.location,
       basePrice: numericPrice,
       finalPrice: numericPrice,
@@ -84,7 +84,7 @@ function EditPropertyContent() {
       updatedAt: new Date().toISOString(),
     });
 
-    toast({ title: "Anúncio Atualizado!", description: "As alterações foram guardadas no polasp." });
+    toast({ title: "Anúncio Atualizado!", description: "As alterações foram guardadas." });
     setTimeout(() => router.push(`/property-detail?id=${id}`), 1500);
   };
 
@@ -123,9 +123,24 @@ function EditPropertyContent() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Localização</Label>
-                <Input required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Província</Label>
+                  <Select value={formData.province} onValueChange={(v) => setFormData(p => ({...p, province: v}))}>
+                    <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {PROVINCIAS_ANGOLA.map(prov => (
+                        <SelectItem key={prov} value={prov}>{prov}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Bairro / Zona</Label>
+                  <Input required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -173,13 +188,6 @@ function EditPropertyContent() {
                       </SelectContent>
                     </Select>
                   </div>
-                </div>
-
-                <div className="bg-blue-50/50 p-4 rounded-xl flex items-start gap-3 border border-blue-100">
-                  <Wallet className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-blue-800 font-medium">
-                    Ao editar, lembre-se que o inquilino deverá pagar adiantado o equivalente a <strong>{formData.paymentFrequency}</strong> de renda.
-                  </p>
                 </div>
               </div>
             </Card>

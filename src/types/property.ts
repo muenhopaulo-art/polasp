@@ -1,4 +1,3 @@
-
 export type PropertyType = 'casa' | 'apartamento' | 'quarto' | 'escritorio';
 export type TransactionType = 'arrendamento';
 export type PropertyStatus = 'disponivel' | 'negociacao' | 'arrendado';
@@ -20,11 +19,12 @@ export interface Property {
   description: string;
   type: PropertyType;
   transactionType: TransactionType;
+  province: string;
   location: string;
-  basePrice: number; // Valor da renda mensal base
-  finalPrice: number; // Valor da renda mensal com taxa
+  basePrice: number;
+  finalPrice: number;
   commissionStrategy: CommissionStrategy;
-  price: number; // Alias para finalPrice
+  price: number;
   sizeInSquareMeters: number;
   images: string[];
   amenities: string[];
