@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, MessageCircle, Lock, Key, Info } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, Key, Info, Wallet } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -20,7 +20,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const { user } = useUser();
   const db = useFirestore();
   
-  const { price, sellerId, status } = property;
+  const { price, sellerId, status, paymentTerms } = property;
   const isOwner = user?.uid === sellerId;
   const isAvailable = status === 'disponivel';
   
@@ -41,7 +41,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       return;
     }
     setIsSubmitting(true);
-    const msg = `SOLICITAÇÃO DE ARRENDAMENTO: Tenho interesse em arrendar este imóvel por ${formatCurrency(price)}/mês. Gostaria de agendar uma visita e validar documentos.`;
+    const msg = `SOLICITAÇÃO DE ARRENDAMENTO: Tenho interesse em arrendar este imóvel por ${formatCurrency(price)}/mês. Aceito as condições de pagamento adiantado de ${paymentTerms?.paymentFrequency || '1 mês'}. Gostaria de agendar uma visita e validar documentos.`;
 
     addDocumentNonBlocking(collection(db, 'inqueritos'), {
       compradorId: user.uid,
@@ -91,7 +91,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       <CardHeader className="p-8 bg-blue-50/50">
         <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-slate-800">
           <Key className="h-4 w-4 text-blue-600" />
-          Arrendamento Seguro
+          Condições de Arrendamento
         </CardTitle>
       </CardHeader>
       
@@ -100,13 +100,16 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           <div className="bg-blue-50 p-6 rounded-[2rem] border border-blue-100">
             <span className="text-[10px] font-black uppercase text-blue-600 mb-1 block">Renda Mensal</span>
             <p className="text-3xl font-black text-blue-900">{formatCurrency(price)}</p>
-            <p className="text-[10px] text-blue-400 font-bold mt-2 uppercase">Taxa de mediação incluída</p>
+            <div className="mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">
+              <span className="text-[10px] font-black text-blue-400 uppercase">Adiantamento</span>
+              <span className="text-xs font-bold text-blue-700 flex items-center gap-1"><Wallet className="h-3 w-3" /> {paymentTerms?.paymentFrequency || '1 mês'}</span>
+            </div>
           </div>
           <div className="space-y-4">
             <div className="flex items-start gap-3 bg-slate-50 p-4 rounded-xl">
               <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                A polasp valida a documentação do imóvel e do proprietário antes da assinatura de qualquer contrato para sua total segurança.
+                Este proprietário solicita o pagamento de <strong>{paymentTerms?.paymentFrequency || '1 mês'}</strong> no ato do contrato.
               </p>
             </div>
             <Button className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" onClick={handleRequestRental} disabled={isSubmitting || isOwner}>

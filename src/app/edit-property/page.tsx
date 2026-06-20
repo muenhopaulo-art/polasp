@@ -1,24 +1,21 @@
 
 "use client";
 
-import { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Loader2, Camera, Image as ImageIcon, CheckCircle2, Save, ChevronLeft, MessageSquare, Landmark, Key } from 'lucide-react';
+import { Loader2, Save, ChevronLeft, Wallet } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
-import { Property, TransactionType } from '@/types/property';
+import { Property, TransactionType, PaymentFrequency } from '@/types/property';
 
 const APP_FEE_PERCENTAGE = 10;
 
@@ -30,7 +27,6 @@ function EditPropertyContent() {
   const { user } = useUser();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const propertyRef = useMemoFirebase(() => id ? doc(db, 'public_imoveis', id) : null, [db, id]);
   const { data: property, isLoading: isPropertyLoading } = useDoc<Property>(propertyRef);
@@ -43,7 +39,7 @@ function EditPropertyContent() {
     location: '',
     price: '',
     commissionStrategy: 'add_to_tenant' as any,
-    allowNegotiation: true,
+    paymentFrequency: '1 mês' as PaymentFrequency,
     currentCondition: '',
   });
 
@@ -62,12 +58,9 @@ function EditPropertyContent() {
         location: property.location || '',
         price: property.basePrice?.toString() || property.price?.toString() || '',
         commissionStrategy: property.commissionStrategy || 'add_to_tenant',
-        allowNegotiation: property.allowNegotiation ?? true,
+        paymentFrequency: property.paymentTerms?.paymentFrequency || '1 mês',
         currentCondition: property.currentCondition || '',
       });
-      if (property.images && property.images.length > 0) {
-        setImagePreview(property.images[0]);
-      }
     }
   }, [property, user, router]);
 
@@ -105,7 +98,10 @@ function EditPropertyContent() {
       commissionStrategy: formData.commissionStrategy,
       price: priceCalculations.finalPrice,
       currentCondition: formData.currentCondition,
-      allowNegotiation: formData.allowNegotiation,
+      paymentTerms: {
+        ...property?.paymentTerms,
+        paymentFrequency: formData.paymentFrequency
+      },
       updatedAt: new Date().toISOString(),
     });
 
@@ -162,7 +158,7 @@ function EditPropertyContent() {
                       location: formData.location,
                       sizeInSquareMeters: 0,
                       currentCondition: formData.currentCondition,
-                      paymentOptions: 'mensal',
+                      paymentOptions: formData.paymentFrequency,
                       amenities: [],
                       uniqueSellingPoints: []
                     }}
@@ -174,36 +170,49 @@ function EditPropertyContent() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <Label className="text-xl font-black uppercase text-primary">Renda e Condições</Label>
+              <Label className="text-xl font-black uppercase text-primary">Renda e Pagamento</Label>
               <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Renda Mensal (AOA)</Label>
-                  <Input type="number" required className="h-16 text-2xl font-black rounded-2xl bg-slate-50 border-none text-primary" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
-                </div>
-
-                <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                  <div className="flex items-center gap-3">
-                    <MessageSquare className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="font-black text-xs uppercase">Permitir Negociação</p>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Renda Mensal (AOA)</Label>
+                    <Input type="number" required className="h-14 font-black rounded-2xl bg-slate-50 border-none text-primary" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
                   </div>
-                  <Switch checked={formData.allowNegotiation} onCheckedChange={(c) => setFormData(p => ({...p, allowNegotiation: c}))} />
+                  <div className="space-y-2">
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Frequência de Pagamento</Label>
+                    <Select value={formData.paymentFrequency} onValueChange={(v: any) => setFormData(p => ({...p, paymentFrequency: v}))}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1 mês">Mensal (1 Mês)</SelectItem>
+                        <SelectItem value="3 meses">Trimestral (3 Meses)</SelectItem>
+                        <SelectItem value="6 meses">Semestral (6 Meses)</SelectItem>
+                        <SelectItem value="1 ano">Anual (1 Ano)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 grid grid-cols-2 gap-6">
                   <div>
                     <p className="text-[9px] font-black uppercase text-slate-400">Renda na Montra</p>
                     <p className="text-xl font-black text-primary break-all">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)}/mês
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)}
                     </p>
                   </div>
                   <div>
                     <p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p>
                     <p className="text-xl font-black text-emerald-600 break-all">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)}/mês
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)}
                     </p>
                   </div>
+                </div>
+
+                <div className="bg-blue-50/50 p-4 rounded-xl flex items-start gap-3 border border-blue-100">
+                  <Wallet className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-blue-800 font-medium">
+                    A alteração da frequência de pagamento impacta o valor total que o inquilino deve pagar à entrada.
+                  </p>
                 </div>
               </div>
             </Card>

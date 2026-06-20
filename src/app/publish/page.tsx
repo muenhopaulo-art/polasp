@@ -10,15 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, X, Key } from 'lucide-react';
+import { Loader2, Image as ImageIcon, CheckCircle2, X, Wallet } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
-import { PropertyType } from '@/types/property';
+import { PropertyType, PaymentFrequency } from '@/types/property';
 
 const APP_FEE_PERCENTAGE = 10;
 const MAX_IMAGES = 3;
@@ -40,7 +39,7 @@ export default function PublishPage() {
     location: '',
     price: '', // Renda mensal
     commissionStrategy: 'add_to_tenant' as 'add_to_tenant' | 'absorb_by_landlord',
-    allowNegotiation: true,
+    paymentFrequency: '1 mês' as PaymentFrequency,
     currentCondition: 'Em excelente estado',
   });
 
@@ -113,18 +112,19 @@ export default function PublishPage() {
       finalPrice: priceCalculations.finalPrice,
       commissionStrategy: formData.commissionStrategy,
       price: priceCalculations.finalPrice,
-      sizeInSquareMeters: 0, // Área removida do formulário
+      sizeInSquareMeters: 0,
       currentCondition: formData.currentCondition,
       isPublished: true,
       status: 'disponivel',
       sellerId: user.uid,
       sellerName: user.displayName || 'Proprietário polasp',
-      allowNegotiation: formData.allowNegotiation,
+      allowNegotiation: false,
       paymentTerms: {
         fullPaymentOnly: true,
         allowInstallments: false,
         minDownPaymentValue: priceCalculations.finalPrice,
-        maxDurationMonths: 1
+        maxDurationMonths: 1,
+        paymentFrequency: formData.paymentFrequency
       },
       images: imagePreviews,
       createdAt: new Date().toISOString(),
@@ -230,7 +230,7 @@ export default function PublishPage() {
                       sizeInSquareMeters: 0, 
                       amenities: [], 
                       uniqueSellingPoints: [], 
-                      paymentOptions: 'mensal',
+                      paymentOptions: formData.paymentFrequency,
                       propertyType: formData.propertyType === 'casa' ? 'casa acabada' : 'casa acabada' 
                     }} 
                     onGenerated={(d) => setFormData(p => ({...p, description: d}))} 
@@ -241,34 +241,49 @@ export default function PublishPage() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <Label className="text-xl font-black uppercase text-primary">Renda e Condições</Label>
+              <Label className="text-xl font-black uppercase text-primary">Renda e Pagamento</Label>
               <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Renda Mensal (AOA)</Label>
-                  <Input type="number" required className="h-16 text-2xl font-black rounded-2xl bg-slate-50 border-none text-primary" placeholder="0" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
-                </div>
-                
-                <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                  <div className="flex items-center gap-3">
-                    <MessageSquare className="h-5 w-5 text-primary" />
-                    <div><p className="font-black text-xs uppercase">Permitir Negociação</p></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Renda Mensal (AOA)</Label>
+                    <Input type="number" required className="h-14 font-black rounded-2xl bg-slate-50 border-none text-primary" placeholder="0" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
                   </div>
-                  <Switch checked={formData.allowNegotiation} onCheckedChange={(c) => setFormData(p => ({...p, allowNegotiation: c}))} />
+                  <div className="space-y-2">
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Frequência de Pagamento</Label>
+                    <Select value={formData.paymentFrequency} onValueChange={(v: any) => setFormData(p => ({...p, paymentFrequency: v}))}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1 mês">Mensal (1 Mês)</SelectItem>
+                        <SelectItem value="3 meses">Trimestral (3 Meses)</SelectItem>
+                        <SelectItem value="6 meses">Semestral (6 Meses)</SelectItem>
+                        <SelectItem value="1 ano">Anual (1 Ano)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 grid grid-cols-2 gap-6">
                   <div>
                     <p className="text-[9px] font-black uppercase text-slate-400">Renda na Montra</p>
                     <p className="text-lg font-black text-primary">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)} AOA/mês
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)} AOA
                     </p>
                   </div>
                   <div>
                     <p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p>
                     <p className="text-lg font-black text-emerald-600">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)} AOA/mês
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)} AOA
                     </p>
                   </div>
+                </div>
+
+                <div className="bg-blue-50/50 p-4 rounded-xl flex items-start gap-3 border border-blue-100">
+                  <Wallet className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-blue-800 font-medium">
+                    Ao publicar, você concorda que o inquilino deverá pagar adiantado o equivalente a <strong>{formData.paymentFrequency}</strong> de renda.
+                  </p>
                 </div>
               </div>
             </Card>

@@ -6,9 +6,8 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye, ShieldCheck, AlertCircle, Lock, Clock, X } from 'lucide-react';
+import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye, ShieldCheck, Lock, Clock, X, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -57,7 +56,7 @@ function PropertyDetailContent() {
 
   const isOwner = user?.uid === property.sellerId;
   const isFavorite = profile?.favoriteIds?.includes(property.id);
-  const isSold = property.status === 'vendido';
+  const isSold = property.status === 'arrendado';
   const inNegotiation = property.status === 'negociacao';
   const images = property.images || [];
 
@@ -101,7 +100,7 @@ function PropertyDetailContent() {
           <div className="bg-primary/10 border border-primary/20 p-5 rounded-[2rem] mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <ShieldCheck className="h-8 w-8 text-primary" />
-              <div><h4 className="font-bold text-primary">Painel do Vendedor</h4><p className="text-xs text-muted-foreground">Gerencie o seu anúncio aqui.</p></div>
+              <div><h4 className="font-bold text-primary">Painel do Proprietário</h4><p className="text-xs text-muted-foreground">Gerencie o seu anúncio aqui.</p></div>
             </div>
             <div className="flex gap-2 w-full md:w-auto">
               {!isSold && <Button asChild variant="outline" className="flex-1 bg-white rounded-xl border-primary/20 h-12 text-xs font-bold"><Link href={`/edit-property?id=${property.id}`}><Edit3 className="mr-2 h-4 w-4" /> Editar</Link></Button>}
@@ -122,8 +121,9 @@ function PropertyDetailContent() {
           <div className="space-y-2 w-full">
             <div className="flex flex-wrap gap-2 mb-2">
               <Badge className="bg-primary text-white capitalize">{property.type}</Badge>
-              {isSold && <Badge className="bg-slate-900 text-white gap-1"><Lock className="h-3 w-3" /> VENDIDO</Badge>}
+              {isSold && <Badge className="bg-slate-900 text-white gap-1"><Lock className="h-3 w-3" /> ARRENDADO</Badge>}
               {inNegotiation && <Badge className="bg-orange-500 text-white gap-1"><Clock className="h-3 w-3" /> EM NEGOCIAÇÃO</Badge>}
+              <Badge variant="outline" className="bg-white border-blue-200 text-blue-700 gap-1"><Wallet className="h-3 w-3" /> {property.paymentTerms?.paymentFrequency || '1 mês'}</Badge>
             </div>
             <h1 className="text-2xl md:text-4xl font-black text-slate-900 font-headline uppercase tracking-tighter">{property.title}</h1>
             <div className="flex items-center text-slate-500 text-sm font-bold"><MapPin className="h-4 w-4 mr-1 text-accent" />{property.location}</div>
@@ -135,7 +135,10 @@ function PropertyDetailContent() {
                 {isFavoriting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current text-accent' : ''}`} />}
               </Button>
             </div>
-            <p className="text-2xl md:text-3xl font-black text-primary">{new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(property.price)}</p>
+            <div className="text-right">
+              <p className="text-2xl md:text-3xl font-black text-primary">{new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(property.price)}</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Preço por mês</p>
+            </div>
           </div>
         </div>
 
@@ -161,9 +164,9 @@ function PropertyDetailContent() {
           <div className="lg:col-span-2 space-y-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-6 rounded-[2rem] border shadow-xl">
               <div className="flex flex-col items-center text-center">
-                <Maximize2 className="h-6 w-6 text-accent mb-2" />
-                <span className="text-[10px] font-black uppercase text-slate-400">Área</span>
-                <span className="font-bold text-slate-900">{property.sizeInSquareMeters} m²</span>
+                <Wallet className="h-6 w-6 text-accent mb-2" />
+                <span className="text-[10px] font-black uppercase text-slate-400">Pagamento</span>
+                <span className="font-bold text-slate-900">{property.paymentTerms?.paymentFrequency || 'Mensal'}</span>
               </div>
               <div className="flex flex-col items-center text-center">
                 <Eye className="h-6 w-6 text-primary mb-2" />
