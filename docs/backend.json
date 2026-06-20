@@ -1,10 +1,11 @@
+
 {
   "entities": {
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Stores profile information for users of the LarAngola Imóveis app.",
+      "description": "Stores profile information for users of the polasp app.",
       "properties": {
         "id": {
           "type": "string",
@@ -49,7 +50,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Imovel",
       "type": "object",
-      "description": "Represents a property available for sale.",
+      "description": "Represents a property available for sale or rent.",
       "properties": {
         "id": { "type": "string" },
         "sellerId": { "type": "string" },
@@ -57,6 +58,7 @@
         "title": { "type": "string" },
         "description": { "type": "string" },
         "type": { "type": "string", "enum": ["terreno", "casa inacabada", "casa acabada"] },
+        "transactionType": { "type": "string", "enum": ["venda", "arrendamento"] },
         "currentCondition": { "type": "string" },
         "basePrice": { "type": "number" },
         "finalPrice": { "type": "number" },
@@ -80,13 +82,13 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sellerId", "title", "description", "type", "price", "location", "isPublished", "status"]
+      "required": ["sellerId", "title", "description", "type", "transactionType", "price", "location", "isPublished", "status"]
     },
     "Inquerito": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Inquerito",
       "type": "object",
-      "description": "Represents an inquiry made by a potential buyer.",
+      "description": "Represents an inquiry made by a potential buyer or tenant.",
       "properties": {
         "id": { "type": "string" },
         "compradorId": { "type": "string" },
@@ -129,7 +131,7 @@
         "definition": {
           "entityName": "Inquerito",
           "schema": { "$ref": "#/backend/entities/Inquerito" },
-          "description": "Inquiries between buyers and sellers."
+          "description": "Inquiries between buyers/tenants and sellers/landlords."
         }
       }
     ]

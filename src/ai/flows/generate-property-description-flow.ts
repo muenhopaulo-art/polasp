@@ -15,6 +15,10 @@ const GeneratePropertyDescriptionInputSchema = z.object({
   propertyType: z
     .enum(['terreno', 'casa inacabada', 'casa acabada'])
     .describe('O tipo de propriedade (terreno, casa inacabada ou casa acabada).'),
+  transactionType: z
+    .enum(['venda', 'arrendamento'])
+    .optional()
+    .describe('O tipo de negócio (venda ou arrendamento).'),
   location: z
     .string()
     .describe('A localização da propriedade, por exemplo, "Luanda" ou "Talatona".'),
@@ -31,7 +35,7 @@ const GeneratePropertyDescriptionInputSchema = z.object({
     .describe('A condição atual da propriedade, por exemplo, "pronta a morar", "apenas estrutura" ou "com telhado".'),
   paymentOptions: z
     .string()
-    .describe('As opções de pagamento disponíveis, por exemplo, "pagamento à vista" ou "parcelamento flexível".'),
+    .describe('As opções de pagamento disponíveis, por exemplo, "pagamento à vista", "parcelamento flexível" ou "renda mensal".'),
   uniqueSellingPoints: z
     .array(z.string())
     .optional()
@@ -58,12 +62,16 @@ const prompt = ai.definePrompt({
   Crie uma descrição atraente e profissional para o seguinte imóvel:
   
   Tipo: {{propertyType}}
+  Negócio: {{transactionType}}
   Localização: {{location}}
   Tamanho: {{sizeInSquareMeters}}m²
   Condição: {{currentCondition}}
-  Pagamento: {{paymentOptions}}
+  Pagamento/Renda: {{paymentOptions}}
   
-  Use um tom persuasivo, destaque a segurança do negócio mediado pela polasp e a valorização da zona.`,
+  Instruções:
+  - Se for Venda: Destaque a segurança do negócio mediado pela polasp e a valorização da zona.
+  - Se for Arrendamento: Destaque o conforto, a facilidade de entrada e a mediação segura do contrato.
+  - Use um tom persuasivo e profissional adaptado ao mercado angolano.`,
 });
 
 export async function generatePropertyDescription(
@@ -74,8 +82,12 @@ export async function generatePropertyDescription(
     return output!;
   } catch (e) {
     console.error("Erro na geração de IA:", e);
+    const msg = input.transactionType === 'arrendamento' 
+      ? `Excelente oportunidade de arrendamento em ${input.location}!` 
+      : `Excelente oportunidade de investimento em ${input.location}!`;
+      
     return { 
-      description: `Excelente oportunidade em ${input.location}! Este imóvel do tipo ${input.propertyType} possui ${input.sizeInSquareMeters}m² de área total. Condição atual: ${input.currentCondition}. Condições de pagamento: ${input.paymentOptions}. Entre em contacto com a polasp para mais informações.`
+      description: `${msg} Este imóvel do tipo ${input.propertyType} possui ${input.sizeInSquareMeters}m² de área total. Condição atual: ${input.currentCondition}. Condições: ${input.paymentOptions}. Entre em contacto com a polasp para garantir este negócio seguro.`
     };
   }
 }

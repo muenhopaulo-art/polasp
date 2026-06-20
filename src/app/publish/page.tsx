@@ -13,12 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, X } from 'lucide-react';
+import { Loader2, Camera, Image as ImageIcon, CheckCircle2, MessageSquare, X, Landmark, Key } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
+import { TransactionType } from '@/types/property';
 
 const APP_FEE_PERCENTAGE = 10;
 const MAX_IMAGES = 3;
@@ -37,6 +38,7 @@ export default function PublishPage() {
     title: '',
     description: '',
     propertyType: 'terreno' as 'terreno' | 'casa inacabada' | 'casa acabada',
+    transactionType: 'venda' as TransactionType,
     location: '',
     price: '', 
     commissionStrategy: 'add_to_buyer' as 'add_to_buyer' | 'absorb_by_seller',
@@ -113,6 +115,7 @@ export default function PublishPage() {
       title: formData.title,
       description: formData.description,
       type: formData.propertyType,
+      transactionType: formData.transactionType,
       location: formData.location,
       basePrice,
       finalPrice: priceCalculations.finalPrice,
@@ -123,11 +126,11 @@ export default function PublishPage() {
       isPublished: true,
       status: 'disponivel',
       sellerId: user.uid,
-      sellerName: user.displayName || 'Vendedor LarAngola',
+      sellerName: user.displayName || 'Utilizador polasp',
       allowNegotiation: formData.allowNegotiation,
       paymentTerms: {
-        fullPaymentOnly: formData.paymentOptions === 'vista',
-        allowInstallments: formData.paymentOptions === 'parcelado',
+        fullPaymentOnly: formData.paymentOptions === 'vista' || formData.transactionType === 'arrendamento',
+        allowInstallments: formData.paymentOptions === 'parcelado' && formData.transactionType === 'venda',
         minDownPaymentValue: Number(formData.minDownPaymentValue) || priceCalculations.finalPrice,
         maxDurationMonths: formData.maxDuration
       },
@@ -148,8 +151,8 @@ export default function PublishPage() {
       <main className="container px-4 mx-auto pt-8">
         <div className="max-w-3xl mx-auto space-y-8">
           <div className="text-center space-y-2">
-            <h1 className="text-2xl md:text-4xl font-black font-headline text-primary uppercase tracking-tighter">Publicar Imóvel</h1>
-            <p className="text-slate-500 text-sm font-bold">Venda o seu terreno ou casa com segurança e transparência.</p>
+            <h1 className="text-2xl md:text-4xl font-black font-headline text-primary uppercase tracking-tighter">Publicar no polasp</h1>
+            <p className="text-slate-500 text-sm font-bold">Venda ou arrende o seu imóvel com total segurança.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -158,7 +161,7 @@ export default function PublishPage() {
                 <div className="flex justify-between items-center">
                   <div>
                     <CardTitle className="text-lg font-black uppercase tracking-tighter">Fotos do Imóvel</CardTitle>
-                    <CardDescription className="text-xs font-bold text-slate-400">Máximo {MAX_IMAGES} fotos. Clique para ver em ecrã total.</CardDescription>
+                    <CardDescription className="text-xs font-bold text-slate-400">Máximo {MAX_IMAGES} fotos.</CardDescription>
                   </div>
                   <Badge variant="outline" className="font-black text-xs">{imagePreviews.length}/{MAX_IMAGES}</Badge>
                 </div>
@@ -198,9 +201,29 @@ export default function PublishPage() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
+              <div className="space-y-4">
+                <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Tipo de Negócio</Label>
+                <RadioGroup 
+                  value={formData.transactionType} 
+                  onValueChange={(v: TransactionType) => setFormData(p => ({...p, transactionType: v}))}
+                  className="grid grid-cols-2 gap-4"
+                >
+                  <Label htmlFor="t1" className="flex flex-col items-center gap-3 p-5 rounded-2xl border-2 cursor-pointer transition-all [&:has([data-state=checked])]:border-primary [&:has([data-state=checked])]:bg-primary/5">
+                    <RadioGroupItem value="venda" id="t1" className="sr-only" />
+                    <Landmark className="h-6 w-6 text-primary" />
+                    <span className="font-black text-xs uppercase">Venda</span>
+                  </Label>
+                  <Label htmlFor="t2" className="flex flex-col items-center gap-3 p-5 rounded-2xl border-2 cursor-pointer transition-all [&:has([data-state=checked])]:border-primary [&:has([data-state=checked])]:bg-primary/5">
+                    <RadioGroupItem value="arrendamento" id="t2" className="sr-only" />
+                    <Key className="h-6 w-6 text-primary" />
+                    <span className="font-black text-xs uppercase">Arrendamento</span>
+                  </Label>
+                </RadioGroup>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">O que está a vender?</Label>
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">O que está a anunciar?</Label>
                   <Select value={formData.propertyType} onValueChange={(v: any) => setFormData(p => ({...p, propertyType: v}))}>
                     <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
                       <SelectValue />
@@ -213,7 +236,7 @@ export default function PublishPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Título</Label>
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Título do Anúncio</Label>
                   <Input required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.title} onChange={e => setFormData(p => ({...p, title: e.target.value}))} />
                 </div>
               </div>
@@ -231,9 +254,15 @@ export default function PublishPage() {
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center mb-1">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição Detalhada</Label>
+                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição</Label>
                   <AIPropertyDescriptionGenerator 
-                    formData={{...formData, sizeInSquareMeters: Number(formData.size), amenities: [], uniqueSellingPoints: [], paymentOptions: formData.paymentOptions}} 
+                    formData={{
+                      ...formData, 
+                      sizeInSquareMeters: Number(formData.size), 
+                      amenities: [], 
+                      uniqueSellingPoints: [], 
+                      paymentOptions: formData.transactionType === 'venda' ? formData.paymentOptions : 'mensal'
+                    }} 
                     onGenerated={(d) => setFormData(p => ({...p, description: d}))} 
                   />
                 </div>
@@ -242,37 +271,57 @@ export default function PublishPage() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <Label className="text-xl font-black uppercase text-primary">Preço e Comissão (10%)</Label>
+              <Label className="text-xl font-black uppercase text-primary">
+                {formData.transactionType === 'venda' ? 'Preço e Comissão' : 'Renda Mensal'}
+              </Label>
               <div className="space-y-6">
-                <Input type="number" required className="h-16 text-2xl font-black rounded-2xl bg-slate-50 border-none text-primary" placeholder="Valor Base (AOA)" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
-                <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                  <div className="flex items-center gap-3">
-                    <MessageSquare className="h-5 w-5 text-primary" />
-                    <div><p className="font-black text-xs uppercase">Permitir Negociação</p></div>
-                  </div>
-                  <Switch checked={formData.allowNegotiation} onCheckedChange={(c) => setFormData(p => ({...p, allowNegotiation: c}))} />
-                </div>
-                <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-2 gap-4">
-                  <Label htmlFor="s1" className="flex flex-col gap-1 p-4 rounded-2xl border-2 cursor-pointer [&:has([data-state=checked])]:border-primary">
-                    <RadioGroupItem value="add_to_buyer" id="s1" className="sr-only" />
-                    <span className="font-black text-[10px] uppercase">Somar Taxa</span>
-                    <span className="text-[8px] text-slate-400 uppercase">Comprador paga</span>
-                  </Label>
-                  <Label htmlFor="s2" className="flex flex-col gap-1 p-4 rounded-2xl border-2 cursor-pointer [&:has([data-state=checked])]:border-primary">
-                    <RadioGroupItem value="absorb_by_seller" id="s2" className="sr-only" />
-                    <span className="font-black text-[10px] uppercase">Absorver Taxa</span>
-                    <span className="text-[8px] text-slate-400 uppercase">Vendedor paga</span>
-                  </Label>
-                </RadioGroup>
+                <Input type="number" required className="h-16 text-2xl font-black rounded-2xl bg-slate-50 border-none text-primary" placeholder={formData.transactionType === 'venda' ? "Valor Base (AOA)" : "Renda (AOA / mês)"} value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
+                
+                {formData.transactionType === 'venda' && (
+                  <>
+                    <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                      <div className="flex items-center gap-3">
+                        <MessageSquare className="h-5 w-5 text-primary" />
+                        <div><p className="font-black text-xs uppercase">Permitir Negociação</p></div>
+                      </div>
+                      <Switch checked={formData.allowNegotiation} onCheckedChange={(c) => setFormData(p => ({...p, allowNegotiation: c}))} />
+                    </div>
+                    <RadioGroup value={formData.commissionStrategy} onValueChange={(v: any) => setFormData(p => ({...p, commissionStrategy: v}))} className="grid grid-cols-2 gap-4">
+                      <Label htmlFor="s1" className="flex flex-col gap-1 p-4 rounded-2xl border-2 cursor-pointer [&:has([data-state=checked])]:border-primary">
+                        <RadioGroupItem value="add_to_buyer" id="s1" className="sr-only" />
+                        <span className="font-black text-[10px] uppercase">Somar Taxa</span>
+                        <span className="text-[8px] text-slate-400 uppercase">Comprador paga</span>
+                      </Label>
+                      <Label htmlFor="s2" className="flex flex-col gap-1 p-4 rounded-2xl border-2 cursor-pointer [&:has([data-state=checked])]:border-primary">
+                        <RadioGroupItem value="absorb_by_seller" id="s2" className="sr-only" />
+                        <span className="font-black text-[10px] uppercase">Absorver Taxa</span>
+                        <span className="text-[8px] text-slate-400 uppercase">Vendedor paga</span>
+                      </Label>
+                    </RadioGroup>
+                  </>
+                )}
+
                 <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 grid grid-cols-2 gap-6">
-                  <div><p className="text-[9px] font-black uppercase text-slate-400">Preço de Montra</p><p className="text-lg font-black text-primary">{new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)} AOA</p></div>
-                  <div><p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p><p className="text-lg font-black text-emerald-600">{new Intl.NumberFormat('pt-AO').format(priceCalculations.sellerReceives)} AOA</p></div>
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-slate-400">Preço de Montra</p>
+                    <p className="text-lg font-black text-primary">
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)} AOA
+                      {formData.transactionType === 'arrendamento' && '/mês'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p>
+                    <p className="text-lg font-black text-emerald-600">
+                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.sellerReceives)} AOA
+                      {formData.transactionType === 'arrendamento' && '/mês'}
+                    </p>
+                  </div>
                 </div>
               </div>
             </Card>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-xl font-black uppercase rounded-[2rem] bg-primary">
-              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="mr-2 h-6 w-6" /> Publicar Agora</>}
+            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-xl font-black uppercase rounded-[2rem] bg-primary shadow-xl shadow-primary/20">
+              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="mr-2 h-6 w-6" /> Publicar no polasp</>}
             </Button>
           </form>
         </div>

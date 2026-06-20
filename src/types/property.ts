@@ -1,4 +1,6 @@
+
 export type PropertyType = 'terreno' | 'casa inacabada' | 'casa acabada';
+export type TransactionType = 'venda' | 'arrendamento';
 export type PropertyStatus = 'disponivel' | 'negociacao' | 'vendido';
 
 export interface PaymentTerms {
@@ -15,6 +17,7 @@ export interface Property {
   title: string;
   description: string;
   type: PropertyType;
+  transactionType: TransactionType;
   location: string;
   basePrice: number;
   finalPrice: number;
