@@ -41,7 +41,6 @@ export default function PublishPage() {
     price: '', // Renda mensal
     commissionStrategy: 'add_to_tenant' as 'add_to_tenant' | 'absorb_by_landlord',
     allowNegotiation: true,
-    size: '',
     currentCondition: 'Em excelente estado',
   });
 
@@ -114,7 +113,7 @@ export default function PublishPage() {
       finalPrice: priceCalculations.finalPrice,
       commissionStrategy: formData.commissionStrategy,
       price: priceCalculations.finalPrice,
-      sizeInSquareMeters: Number(formData.size),
+      sizeInSquareMeters: 0, // Área removida do formulário
       currentCondition: formData.currentCondition,
       isPublished: true,
       status: 'disponivel',
@@ -215,14 +214,10 @@ export default function PublishPage() {
                 </div>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">
                   <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Localização</Label>
                   <Input required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.location} onChange={e => setFormData(p => ({...p, location: e.target.value}))} />
-                </div>
-                <div className="space-y-2">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Área Útil (m²)</Label>
-                  <Input type="number" required className="h-14 rounded-2xl bg-slate-50 border-none font-bold" value={formData.size} onChange={e => setFormData(p => ({...p, size: e.target.value}))} />
                 </div>
               </div>
 
@@ -232,11 +227,11 @@ export default function PublishPage() {
                   <AIPropertyDescriptionGenerator 
                     formData={{
                       ...formData, 
-                      sizeInSquareMeters: Number(formData.size), 
+                      sizeInSquareMeters: 0, 
                       amenities: [], 
                       uniqueSellingPoints: [], 
                       paymentOptions: 'mensal',
-                      propertyType: formData.propertyType === 'casa' ? 'casa acabada' : 'casa acabada' // Adaptador para a IA existente
+                      propertyType: formData.propertyType === 'casa' ? 'casa acabada' : 'casa acabada' 
                     }} 
                     onGenerated={(d) => setFormData(p => ({...p, description: d}))} 
                   />
