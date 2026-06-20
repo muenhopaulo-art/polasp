@@ -258,8 +258,8 @@ export default function PublishPage() {
               </div>
             </Card>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-xl font-black uppercase rounded-[2rem] bg-primary shadow-xl shadow-primary/20">
-              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="mr-2 h-6 w-6" /> Publicar Arrendamento</>}
+            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-sm sm:text-lg md:text-xl font-black uppercase rounded-full bg-primary shadow-xl shadow-primary/20 flex items-center justify-center gap-2 px-4">
+              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="shrink-0 h-6 w-6" /> <span className="truncate">Publicar Arrendamento</span></>}
             </Button>
           </form>
         </div>

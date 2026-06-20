@@ -184,8 +184,8 @@ function EditPropertyContent() {
               </div>
             </Card>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-xl font-black uppercase rounded-[2rem] bg-primary shadow-xl shadow-primary/20">
-              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><Save className="mr-2 h-5 w-5" /> Guardar Alterações</>}
+            <Button type="submit" disabled={isSubmitting} className="w-full h-16 text-sm sm:text-lg md:text-xl font-black uppercase rounded-full bg-primary shadow-xl shadow-primary/20 flex items-center justify-center gap-2 px-4">
+              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <><Save className="shrink-0 h-6 w-6" /> <span className="truncate">Guardar Alterações</span></>}
             </Button>
           </form>
         </div>
