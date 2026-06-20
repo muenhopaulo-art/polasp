@@ -145,7 +145,7 @@ function PropertyDetailContent() {
         <div className="mb-10 group">
           <div className={`grid gap-2 overflow-hidden rounded-[2rem] bg-slate-200 relative ${
             images.length === 1 ? 'grid-cols-1' : 
-            images.length === 2 ? 'grid-cols-2' : 'grid-cols-2'
+            images.length === 2 ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3'
           }`}>
             {images.map((img, idx) => (
               <div 

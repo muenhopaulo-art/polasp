@@ -19,7 +19,7 @@ import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { PropertyType, PaymentFrequency } from '@/types/property';
 
-const MAX_IMAGES = 3;
+const MAX_IMAGES = 6;
 
 export default function PublishPage() {
   const router = useRouter();
@@ -144,7 +144,8 @@ export default function PublishPage() {
                 <div className="space-y-4">
                   {imagePreviews.length > 0 && (
                     <div className={`grid gap-2 ${
-                      imagePreviews.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                      imagePreviews.length === 1 ? 'grid-cols-1' : 
+                      imagePreviews.length <= 3 ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3'
                     }`}>
                       {imagePreviews.map((img, idx) => (
                         <div key={idx} className={`relative group rounded-2xl overflow-hidden border-2 border-slate-100 ${imagePreviews.length === 3 && idx === 0 ? 'row-span-2' : 'aspect-square'}`}>
