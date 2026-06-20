@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,6 @@ import { collection } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { PropertyType, PaymentFrequency } from '@/types/property';
 
-const APP_FEE_PERCENTAGE = 10;
 const MAX_IMAGES = 3;
 
 export default function PublishPage() {
@@ -38,7 +37,6 @@ export default function PublishPage() {
     propertyType: 'casa' as PropertyType,
     location: '',
     price: '', // Renda mensal
-    commissionStrategy: 'add_to_tenant' as 'add_to_tenant' | 'absorb_by_landlord',
     paymentFrequency: '1 mês' as PaymentFrequency,
     currentCondition: 'Em excelente estado',
   });
@@ -53,23 +51,6 @@ export default function PublishPage() {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
-
-  const basePrice = Number(formData.price) || 0;
-  const commissionValue = (basePrice * APP_FEE_PERCENTAGE) / 100;
-
-  const priceCalculations = useMemo(() => {
-    if (formData.commissionStrategy === 'add_to_tenant') {
-      return {
-        finalPrice: basePrice + commissionValue,
-        landlordReceives: basePrice,
-      };
-    } else {
-      return {
-        finalPrice: basePrice,
-        landlordReceives: basePrice - commissionValue,
-      };
-    }
-  }, [basePrice, formData.commissionStrategy, commissionValue]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -101,6 +82,7 @@ export default function PublishPage() {
     }
 
     setIsSubmitting(true);
+    const numericPrice = Number(formData.price) || 0;
     
     addDocumentNonBlocking(collection(db, 'public_imoveis'), {
       title: formData.title,
@@ -108,10 +90,10 @@ export default function PublishPage() {
       type: formData.propertyType,
       transactionType: 'arrendamento',
       location: formData.location,
-      basePrice,
-      finalPrice: priceCalculations.finalPrice,
-      commissionStrategy: formData.commissionStrategy,
-      price: priceCalculations.finalPrice,
+      basePrice: numericPrice,
+      finalPrice: numericPrice,
+      commissionStrategy: 'add_to_tenant',
+      price: numericPrice,
       sizeInSquareMeters: 0,
       currentCondition: formData.currentCondition,
       isPublished: true,
@@ -122,7 +104,7 @@ export default function PublishPage() {
       paymentTerms: {
         fullPaymentOnly: true,
         allowInstallments: false,
-        minDownPaymentValue: priceCalculations.finalPrice,
+        minDownPaymentValue: numericPrice,
         maxDurationMonths: 1,
         paymentFrequency: formData.paymentFrequency
       },
@@ -231,7 +213,7 @@ export default function PublishPage() {
                       amenities: [], 
                       uniqueSellingPoints: [], 
                       paymentOptions: formData.paymentFrequency,
-                      propertyType: formData.propertyType === 'casa' ? 'casa acabada' : 'casa acabada' 
+                      propertyType: 'casa acabada'
                     }} 
                     onGenerated={(d) => setFormData(p => ({...p, description: d}))} 
                   />
@@ -241,7 +223,7 @@ export default function PublishPage() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <Label className="text-xl font-black uppercase text-primary">Renda e Pagamento</Label>
+              <Label className="text-xl font-black uppercase text-primary">Preços e Pagamento</Label>
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -249,8 +231,11 @@ export default function PublishPage() {
                     <Input type="number" required className="h-14 font-black rounded-2xl bg-slate-50 border-none text-primary" placeholder="0" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Frequência de Pagamento</Label>
-                    <Select value={formData.paymentFrequency} onValueChange={(v: any) => setFormData(p => ({...p, paymentFrequency: v}))}>
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Modo de Pagamento</Label>
+                    <Select 
+                      value={formData.paymentFrequency} 
+                      onValueChange={(v: PaymentFrequency) => setFormData(p => ({...p, paymentFrequency: v}))}
+                    >
                       <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
                         <SelectValue />
                       </SelectTrigger>
@@ -261,21 +246,6 @@ export default function PublishPage() {
                         <SelectItem value="1 ano">Anual (1 Ano)</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-
-                <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 grid grid-cols-2 gap-6">
-                  <div>
-                    <p className="text-[9px] font-black uppercase text-slate-400">Renda na Montra</p>
-                    <p className="text-lg font-black text-primary">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)} AOA
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p>
-                    <p className="text-lg font-black text-emerald-600">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)} AOA
-                    </p>
                   </div>
                 </div>
 

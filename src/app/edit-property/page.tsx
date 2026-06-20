@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Save, ChevronLeft, Wallet } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -16,8 +16,6 @@ import { useFirestore, useUser, useDoc, useMemoFirebase, updateDocumentNonBlocki
 import { doc } from 'firebase/firestore';
 import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Property, TransactionType, PaymentFrequency } from '@/types/property';
-
-const APP_FEE_PERCENTAGE = 10;
 
 function EditPropertyContent() {
   const router = useRouter();
@@ -38,7 +36,6 @@ function EditPropertyContent() {
     transactionType: 'arrendamento' as TransactionType,
     location: '',
     price: '',
-    commissionStrategy: 'add_to_tenant' as any,
     paymentFrequency: '1 mês' as PaymentFrequency,
     currentCondition: '',
   });
@@ -56,36 +53,19 @@ function EditPropertyContent() {
         propertyType: property.type as any,
         transactionType: property.transactionType || 'arrendamento',
         location: property.location || '',
-        price: property.basePrice?.toString() || property.price?.toString() || '',
-        commissionStrategy: property.commissionStrategy || 'add_to_tenant',
+        price: property.price?.toString() || '',
         paymentFrequency: property.paymentTerms?.paymentFrequency || '1 mês',
         currentCondition: property.currentCondition || '',
       });
     }
   }, [property, user, router]);
 
-  const basePrice = Number(formData.price) || 0;
-  const commissionValue = (basePrice * APP_FEE_PERCENTAGE) / 100;
-
-  const priceCalculations = useMemo(() => {
-    if (formData.commissionStrategy === 'add_to_tenant') {
-      return {
-        finalPrice: basePrice + commissionValue,
-        landlordReceives: basePrice,
-      };
-    } else {
-      return {
-        finalPrice: basePrice,
-        landlordReceives: basePrice - commissionValue,
-      };
-    }
-  }, [basePrice, formData.commissionStrategy, commissionValue]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !id) return;
 
     setIsSubmitting(true);
+    const numericPrice = Number(formData.price) || 0;
     
     updateDocumentNonBlocking(doc(db, 'public_imoveis', id), {
       title: formData.title,
@@ -93,10 +73,9 @@ function EditPropertyContent() {
       type: formData.propertyType,
       transactionType: 'arrendamento',
       location: formData.location,
-      basePrice: basePrice,
-      finalPrice: priceCalculations.finalPrice,
-      commissionStrategy: formData.commissionStrategy,
-      price: priceCalculations.finalPrice,
+      basePrice: numericPrice,
+      finalPrice: numericPrice,
+      price: numericPrice,
       currentCondition: formData.currentCondition,
       paymentTerms: {
         ...property?.paymentTerms,
@@ -170,7 +149,7 @@ function EditPropertyContent() {
             </Card>
 
             <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6 md:p-8 space-y-6">
-              <Label className="text-xl font-black uppercase text-primary">Renda e Pagamento</Label>
+              <Label className="text-xl font-black uppercase text-primary">Preços e Pagamento</Label>
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -178,8 +157,11 @@ function EditPropertyContent() {
                     <Input type="number" required className="h-14 font-black rounded-2xl bg-slate-50 border-none text-primary" value={formData.price} onChange={e => setFormData(p => ({...p, price: e.target.value}))} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Frequência de Pagamento</Label>
-                    <Select value={formData.paymentFrequency} onValueChange={(v: any) => setFormData(p => ({...p, paymentFrequency: v}))}>
+                    <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Modo de Pagamento</Label>
+                    <Select 
+                      value={formData.paymentFrequency} 
+                      onValueChange={(v: PaymentFrequency) => setFormData(p => ({...p, paymentFrequency: v}))}
+                    >
                       <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold">
                         <SelectValue />
                       </SelectTrigger>
@@ -193,25 +175,10 @@ function EditPropertyContent() {
                   </div>
                 </div>
 
-                <div className="bg-primary/5 p-6 rounded-[2rem] border border-primary/10 grid grid-cols-2 gap-6">
-                  <div>
-                    <p className="text-[9px] font-black uppercase text-slate-400">Renda na Montra</p>
-                    <p className="text-xl font-black text-primary break-all">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.finalPrice)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-black uppercase text-slate-400">Vais Receber</p>
-                    <p className="text-xl font-black text-emerald-600 break-all">
-                      {new Intl.NumberFormat('pt-AO').format(priceCalculations.landlordReceives)}
-                    </p>
-                  </div>
-                </div>
-
                 <div className="bg-blue-50/50 p-4 rounded-xl flex items-start gap-3 border border-blue-100">
                   <Wallet className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-blue-800 font-medium">
-                    A alteração da frequência de pagamento impacta o valor total que o inquilino deve pagar à entrada.
+                    Ao editar, lembre-se que o inquilino deverá pagar adiantado o equivalente a <strong>{formData.paymentFrequency}</strong> de renda.
                   </p>
                 </div>
               </div>
