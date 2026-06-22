@@ -51,22 +51,25 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     return generatePaymentCode();
   }, [profile?.paymentCode, user?.uid, showPaymentGuide]);
 
-  // Se o pagamento for aprovado e ainda não carregámos o telefone, tentamos carregar
+  // Sincronização em tempo real: Quando aprovado, busca o contacto
   useEffect(() => {
     if (profile?.hasPaidFee && !sellerPhone && !loadingPhone && !isOwner) {
       handleFetchSellerContact();
     }
-  }, [profile?.hasPaidFee]);
+  }, [profile?.hasPaidFee, sellerId]);
 
   const handleFetchSellerContact = async () => {
+    if (!sellerId) return;
     setLoadingPhone(true);
     try {
       const sellerProfileDoc = await getDoc(doc(db, 'user_profiles', sellerId));
       if (sellerProfileDoc.exists()) {
         setSellerPhone(sellerProfileDoc.data().numeroTelefone);
+        // Se a modal de pagamento estiver aberta, fecha-a pois já está validado
+        setShowPaymentGuide(false);
       }
     } catch (e) {
-      toast({ title: "Erro", description: "Não foi possível obter o contacto.", variant: "destructive" });
+      console.error("Erro ao buscar contacto:", e);
     } finally {
       setLoadingPhone(false);
     }
@@ -109,7 +112,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
   const handleNotifyPayment = () => {
     if (!user) {
-      toast({ title: "Identificação Necessária", description: "Por favor, entre na sua conta para que possamos validar o seu pagamento." });
+      toast({ title: "Identificação Necessária", description: "Por favor, entre na sua conta para validar o pagamento." });
       router.push('/login');
       return;
     }
@@ -168,21 +171,26 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             {sellerPhone ? (
               <div className="bg-emerald-50 p-6 rounded-[2rem] border border-emerald-100 space-y-4 animate-in fade-in zoom-in-95">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-emerald-600 rounded-full flex items-center justify-center">
-                    <Phone className="h-5 w-5 text-white" />
+                  <div className="h-12 w-12 bg-emerald-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-900/20">
+                    <Phone className="h-6 w-6 text-white" />
                   </div>
-                  <div>
+                  <div className="space-y-0.5">
                     <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Contacto Directo</p>
-                    <p className="text-xl font-black text-slate-900">{sellerPhone}</p>
+                    <p className="text-2xl font-black text-slate-900 tracking-tighter">{sellerPhone}</p>
                   </div>
                 </div>
-                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 h-14 rounded-xl font-black uppercase text-xs" asChild>
-                  <a href={`tel:${sellerPhone}`}>Ligar Agora</a>
+                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 h-16 rounded-2xl font-black uppercase text-sm shadow-xl shadow-emerald-900/20 gap-3" asChild>
+                  <a href={`tel:${sellerPhone}`}><Phone className="h-5 w-5" /> Ligar Agora</a>
                 </Button>
+              </div>
+            ) : loadingPhone ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-4 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">Obtendo contacto aprovado...</p>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-start gap-3 bg-slate-50 p-4 rounded-xl">
+                <div className="flex items-start gap-3 bg-slate-50 p-5 rounded-2xl border border-dashed border-slate-200">
                   <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                     Para sua segurança, a polasp verifica a documentação antes de facultar o contacto directo.
@@ -190,7 +198,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 </div>
                 
                 <Button 
-                  className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" 
+                  className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20 transition-all active:scale-95" 
                   onClick={handleRequestRental} 
                   disabled={isSubmitting || isSubmitted || isPending}
                 >
@@ -208,24 +216,27 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 </Button>
                 
                 {isPending && (
-                  <p className="text-[10px] text-center text-blue-600 font-black uppercase animate-pulse">
-                    Validando pagamento (máximo 1 min)
+                  <p className="text-[10px] text-center text-blue-600 font-black uppercase animate-pulse tracking-widest">
+                    Aguardando Aprovação ADM (1 min)
                   </p>
                 )}
               </div>
             )}
 
             {isOwner && (
-              <p className="text-[10px] text-center text-red-500 font-bold uppercase tracking-tighter">É proprietário deste anúncio</p>
+              <p className="text-[10px] text-center text-red-500 font-black uppercase tracking-widest">É proprietário deste anúncio</p>
             )}
           </div>
         </CardContent>
       </Card>
 
       <Dialog open={showPaymentGuide} onOpenChange={setShowPaymentGuide}>
-        <DialogContent className="rounded-[2.5rem] p-0 overflow-hidden border-none max-w-md">
-          <div className="bg-blue-600 p-8 text-white text-center space-y-2">
-            <div className="bg-white/20 h-16 w-16 rounded-3xl flex items-center justify-center mx-auto mb-4 backdrop-blur-md">
+        <DialogContent className="rounded-[2.5rem] p-0 overflow-hidden border-none max-w-md shadow-2xl">
+          <div className="bg-blue-600 p-8 text-white text-center space-y-2 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <ShieldAlert className="h-32 w-32" />
+            </div>
+            <div className="bg-white/20 h-16 w-16 rounded-3xl flex items-center justify-center mx-auto mb-4 backdrop-blur-md border border-white/30">
               <CreditCard className="h-8 w-8 text-white" />
             </div>
             <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-white">Guia de Pagamento</DialogTitle>
@@ -234,70 +245,70 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             </DialogDescription>
           </div>
           
-          <div className="p-8 space-y-6">
+          <div className="p-8 space-y-6 bg-white">
             {isRejected && (
               <div className="bg-red-50 p-4 rounded-2xl border border-red-100 flex gap-3 animate-in shake-1">
                 <XCircle className="h-5 w-5 text-red-600 shrink-0" />
                 <p className="text-[11px] text-red-800 font-bold leading-relaxed">
-                  O seu pagamento anterior não foi validado. Por favor, verifique se efetuou o pagamento via Express com o código correto e tente notificar novamente.
+                  O seu pagamento anterior não foi validado. Por favor, verifique se efetuou o pagamento via Express com o código correto.
                 </p>
               </div>
             )}
 
             <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 text-center space-y-1">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Valor a Pagar</p>
-              <p className="text-4xl font-black text-slate-900">500 Kz</p>
-              <p className="text-[11px] font-bold text-blue-600 pt-2 leading-tight">Esta taxa é cobrada uma única vez. Se clicar noutros anúncios, não lhe será cobrado mais nada.</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Valor Único</p>
+              <p className="text-4xl font-black text-slate-900 tracking-tighter">500 Kz</p>
+              <p className="text-[11px] font-bold text-blue-600 pt-2 leading-tight">Uma única vez. Todos os imóveis serão desbloqueados.</p>
             </div>
 
             <div className="space-y-4">
-              <div className="flex justify-between items-center p-4 bg-white border rounded-2xl">
+              <div className="flex justify-between items-center p-5 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-blue-200 transition-colors">
                 <div>
-                  <p className="text-[9px] font-black text-slate-400 uppercase">Número Express</p>
-                  <p className="font-black text-slate-900">939 282 065</p>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Número Express</p>
+                  <p className="font-black text-slate-900 text-lg">939 282 065</p>
                 </div>
-                <Button size="icon" variant="ghost" className="rounded-full" onClick={() => copyToClipboard("939282065")}>
+                <Button size="icon" variant="ghost" className="rounded-full hover:bg-blue-50 hover:text-blue-600" onClick={() => copyToClipboard("939282065")}>
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
 
-              <div className="flex justify-between items-center p-4 bg-white border rounded-2xl border-blue-100">
+              <div className="flex justify-between items-center p-5 bg-blue-50/30 border border-blue-100 rounded-2xl shadow-sm">
                 <div>
-                  <p className="text-[9px] font-black text-blue-400 uppercase">Código de Referência</p>
-                  <p className="font-black text-blue-700">{activePaymentCode}</p>
+                  <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest">Código Referência</p>
+                  <p className="font-black text-blue-700 text-lg">{activePaymentCode}</p>
                 </div>
-                <Button size="icon" variant="ghost" className="rounded-full text-blue-600" onClick={() => copyToClipboard(activePaymentCode)}>
+                <Button size="icon" variant="ghost" className="rounded-full text-blue-600 hover:bg-blue-100" onClick={() => copyToClipboard(activePaymentCode)}>
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
             <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex gap-3">
-              <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0" />
+              <Info className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
               <p className="text-[11px] text-orange-800 font-bold leading-relaxed">
-                Instrução: Faça o pagamento via Express e coloque o código acima na mensagem/referência do pagamento. Assim que aprovado, os dados do proprietário serão exibidos.
+                Instrução: Pague via Express e coloque o código acima na mensagem do pagamento. O acesso será libertado em menos de 1 min após validação.
               </p>
             </div>
 
             {!user ? (
-              <Button asChild className="w-full h-14 bg-red-600 hover:bg-red-700 font-black rounded-xl uppercase">
-                <Link href="/login"><LogIn className="h-4 w-4 mr-2" /> Entrar para Validar Pagamento</Link>
+              <Button asChild className="w-full h-14 bg-red-600 hover:bg-red-700 font-black rounded-xl uppercase shadow-lg shadow-red-900/20">
+                <Link href="/login"><LogIn className="h-4 w-4 mr-2" /> Entrar para Validar</Link>
               </Button>
             ) : (
               <div className="space-y-3">
                 <Button 
-                  className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" 
+                  className="w-full h-16 bg-blue-600 hover:bg-blue-700 font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20 transition-all active:scale-95" 
                   onClick={handleNotifyPayment}
                   disabled={isPending}
                 >
                   {isPending ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Validando pagamento (máximo 1 min)
+                      <Loader2 className="h-5 w-5 animate-spin" /> Validando... (1 min)
                     </span>
                   ) : "Já Fiz o Pagamento"}
                 </Button>
-                <p className="text-[9px] text-center text-slate-400 font-bold uppercase">
-                  O acesso será libertado após validação do ADM.
+                <p className="text-[9px] text-center text-slate-400 font-bold uppercase tracking-widest">
+                  O ADM libertará o seu acesso em instantes.
                 </p>
               </div>
             )}
