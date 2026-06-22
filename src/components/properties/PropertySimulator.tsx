@@ -5,11 +5,12 @@ import { useState } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, Lock, Key, Info, Wallet } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 interface PropertySimulatorProps {
   property: Property;
@@ -29,9 +30,31 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [showPaymentGuide, setShowPaymentGuide] = useState(false);
+  const [sellerPhone, setSellerPhone] = useState<string | null>(null);
+  const [loadingPhone, setLoadingPhone] = useState(false);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(value);
+  };
+
+  const handleFetchSellerContact = async () => {
+    if (!profile?.hasPaidFee && !isOwner) {
+      setShowPaymentGuide(true);
+      return;
+    }
+
+    setLoadingPhone(true);
+    try {
+      const sellerProfileDoc = await getDoc(doc(db, 'user_profiles', sellerId));
+      if (sellerProfileDoc.exists()) {
+        setSellerPhone(sellerProfileDoc.data().numeroTelefone);
+      }
+    } catch (e) {
+      toast({ title: "Erro", description: "Não foi possível obter o contacto.", variant: "destructive" });
+    } finally {
+      setLoadingPhone(false);
+    }
   };
 
   const handleRequestRental = () => {
@@ -40,6 +63,12 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       router.push('/login');
       return;
     }
+
+    if (!profile?.hasPaidFee) {
+      setShowPaymentGuide(true);
+      return;
+    }
+
     setIsSubmitting(true);
     const msg = `SOLICITAÇÃO DE ARRENDAMENTO: Tenho interesse em arrendar este imóvel por ${formatCurrency(price)}/mês. Aceito as condições de pagamento adiantado de ${paymentTerms?.paymentFrequency || '1 mês'}. Gostaria de agendar uma visita e validar documentos.`;
 
@@ -60,7 +89,37 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       setIsSubmitting(false); 
       setIsSubmitted(true); 
       toast({ title: "Pedido Enviado", description: "O proprietário será notificado." });
+      handleFetchSellerContact();
     }, 1000);
+  };
+
+  const generatePaymentCode = () => {
+    if (!user) return "";
+    const prefix = "POLASP";
+    const userIdPart = user.uid.slice(-4).toUpperCase();
+    const randomPart = Math.floor(1000 + Math.random() * 9000);
+    return `${prefix}-${userIdPart}-${randomPart}`;
+  };
+
+  const handleNotifyPayment = () => {
+    if (!user) return;
+    const code = profile?.paymentCode || generatePaymentCode();
+    
+    updateDocumentNonBlocking(doc(db, 'user_profiles', user.uid), {
+      paymentStatus: 'pending',
+      paymentCode: code
+    });
+    
+    toast({
+      title: "Notificação Enviada",
+      description: "O administrador irá validar o seu pagamento em breve.",
+    });
+    setShowPaymentGuide(false);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copiado!", description: "Código copiado para a área de transferência." });
   };
 
   if (!isAvailable) {
@@ -73,54 +132,137 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     );
   }
 
-  if (isSubmitted) {
-    return (
-      <Card className="border-emerald-500 bg-emerald-50 rounded-[2rem] p-8 text-center space-y-4 shadow-2xl">
-        <div className="h-16 w-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle2 className="h-10 w-10 text-emerald-500" />
-        </div>
-        <h3 className="text-xl font-black text-emerald-700 uppercase">Interesse Registado!</h3>
-        <p className="text-xs text-emerald-600 font-bold">A nossa equipa polasp irá mediar o contacto para garantir um contrato seguro.</p>
-        <Button variant="outline" className="w-full h-12 rounded-xl border-emerald-200 text-emerald-700 font-black uppercase text-[10px]" onClick={() => setIsSubmitted(false)}>Novo Pedido</Button>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
-      <CardHeader className="p-8 bg-blue-50/50">
-        <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-slate-800">
-          <Key className="h-4 w-4 text-blue-600" />
-          Condições de Arrendamento
-        </CardTitle>
-      </CardHeader>
-      
-      <CardContent className="p-8 space-y-8">
-        <div className="space-y-6">
-          <div className="bg-blue-50 p-6 rounded-[2rem] border border-blue-100">
-            <span className="text-[10px] font-black uppercase text-blue-600 mb-1 block">Renda Mensal</span>
-            <p className="text-3xl font-black text-blue-900">{formatCurrency(price)}</p>
-            <div className="mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">
-              <span className="text-[10px] font-black text-blue-400 uppercase">Adiantamento</span>
-              <span className="text-xs font-bold text-blue-700 flex items-center gap-1"><Wallet className="h-3 w-3" /> {paymentTerms?.paymentFrequency || '1 mês'}</span>
+    <div className="space-y-6">
+      <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
+        <CardHeader className="p-8 bg-blue-50/50">
+          <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-slate-800">
+            <Key className="h-4 w-4 text-blue-600" />
+            Condições de Arrendamento
+          </CardTitle>
+        </CardHeader>
+        
+        <CardContent className="p-8 space-y-8">
+          <div className="space-y-6">
+            <div className="bg-blue-50 p-6 rounded-[2rem] border border-blue-100">
+              <span className="text-[10px] font-black uppercase text-blue-600 mb-1 block">Renda Mensal</span>
+              <p className="text-3xl font-black text-blue-900">{formatCurrency(price)}</p>
+              <div className="mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">
+                <span className="text-[10px] font-black text-blue-400 uppercase">Adiantamento</span>
+                <span className="text-xs font-bold text-blue-700 flex items-center gap-1"><Wallet className="h-3 w-3" /> {paymentTerms?.paymentFrequency || '1 mês'}</span>
+              </div>
             </div>
-          </div>
-          <div className="space-y-4">
-            <div className="flex items-start gap-3 bg-slate-50 p-4 rounded-xl">
-              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-              <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                Este proprietário solicita o pagamento de <strong>{paymentTerms?.paymentFrequency || '1 mês'}</strong> no ato do contrato.
-              </p>
-            </div>
-            <Button className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" onClick={handleRequestRental} disabled={isSubmitting || isOwner}>
-              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Solicitar Arrendamento"}
-            </Button>
+
+            {sellerPhone ? (
+              <div className="bg-emerald-50 p-6 rounded-[2rem] border border-emerald-100 space-y-4 animate-in fade-in zoom-in-95">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 bg-emerald-600 rounded-full flex items-center justify-center">
+                    <Phone className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Contacto Directo</p>
+                    <p className="text-xl font-black text-slate-900">{sellerPhone}</p>
+                  </div>
+                </div>
+                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 h-14 rounded-xl font-black uppercase text-xs" asChild>
+                  <a href={`tel:${sellerPhone}`}>Ligar Agora</a>
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-start gap-3 bg-slate-50 p-4 rounded-xl">
+                  <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                    Para sua segurança, a polasp verifica a documentação antes de facultar o contacto directo.
+                  </p>
+                </div>
+                
+                <Button 
+                  className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" 
+                  onClick={handleRequestRental} 
+                  disabled={isSubmitting || isOwner || isSubmitted}
+                >
+                  {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : isSubmitted ? "Pedido Enviado" : "Solicitar Arrendamento"}
+                </Button>
+
+                {!profile?.hasPaidFee && (
+                  <Button 
+                    variant="outline" 
+                    className="w-full h-14 border-blue-200 text-blue-600 font-black rounded-2xl uppercase text-xs" 
+                    onClick={() => setShowPaymentGuide(true)}
+                  >
+                    Desbloquear Contactos (500 Kz)
+                  </Button>
+                )}
+              </div>
+            )}
+
             {isOwner && (
               <p className="text-[10px] text-center text-red-500 font-bold uppercase tracking-tighter">É proprietário deste anúncio</p>
             )}
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      <Dialog open={showPaymentGuide} onOpenChange={setShowPaymentGuide}>
+        <DialogContent className="rounded-[2.5rem] p-0 overflow-hidden border-none max-w-md">
+          <div className="bg-blue-600 p-8 text-white text-center space-y-2">
+            <div className="bg-white/20 h-16 w-16 rounded-3xl flex items-center justify-center mx-auto mb-4 backdrop-blur-md">
+              <CreditCard className="h-8 w-8 text-white" />
+            </div>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-white">Guia de Pagamento</DialogTitle>
+            <DialogDescription className="text-blue-100 font-medium">
+              Taxa única de acesso ilimitado.
+            </DialogDescription>
+          </div>
+          
+          <div className="p-8 space-y-6">
+            <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 text-center space-y-1">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Valor a Pagar</p>
+              <p className="text-4xl font-black text-slate-900">500 Kz</p>
+              <p className="text-[10px] font-bold text-blue-600 uppercase pt-2">Válido para todos os imóveis</p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex justify-between items-center p-4 bg-white border rounded-2xl">
+                <div>
+                  <p className="text-[9px] font-black text-slate-400 uppercase">Número Express</p>
+                  <p className="font-black text-slate-900">939 282 065</p>
+                </div>
+                <Button size="icon" variant="ghost" className="rounded-full" onClick={() => copyToClipboard("939282065")}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="flex justify-between items-center p-4 bg-white border rounded-2xl border-blue-100">
+                <div>
+                  <p className="text-[9px] font-black text-blue-400 uppercase">Código de Referência</p>
+                  <p className="font-black text-blue-700">{profile?.paymentCode || "GERANDO..."}</p>
+                </div>
+                <Button size="icon" variant="ghost" className="rounded-full text-blue-600" onClick={() => copyToClipboard(profile?.paymentCode || "")}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex gap-3">
+              <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0" />
+              <p className="text-[11px] text-orange-800 font-bold leading-relaxed">
+                Instrução: Faça o pagamento via Express e coloque o código acima na mensagem/referência do pagamento.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <Button className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" onClick={handleNotifyPayment}>
+                Já Fiz o Pagamento
+              </Button>
+              <p className="text-[9px] text-center text-slate-400 font-bold uppercase">
+                O acesso será libertado após validação do ADM.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

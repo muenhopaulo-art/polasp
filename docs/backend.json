@@ -27,6 +27,19 @@
           "type": "boolean",
           "description": "Flag to identify if the user is an administrator."
         },
+        "hasPaidFee": {
+          "type": "boolean",
+          "description": "Flag to identify if the user has paid the one-time platform fee."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "approved"],
+          "description": "Status of the one-time fee payment."
+        },
+        "paymentCode": {
+          "type": "string",
+          "description": "Unique code generated for the user's payment reference."
+        },
         "dataRegistro": {
           "type": "string",
           "description": "The timestamp when the user registered.",
