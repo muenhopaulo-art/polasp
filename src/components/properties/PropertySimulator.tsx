@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard, LogIn, XCircle } from 'lucide-react';
+import { Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard, LogIn, XCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, getDoc } from 'firebase/firestore';
@@ -30,7 +30,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const { data: profile } = useDoc(profileRef);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [showPaymentGuide, setShowPaymentGuide] = useState(false);
   const [sellerPhone, setSellerPhone] = useState<string | null>(null);
   const [loadingPhone, setLoadingPhone] = useState(false);
@@ -67,16 +66,12 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     }
   };
 
-  // Sincronização em tempo real e persistência: busca o contacto sempre que a página carrega se a taxa estiver paga
   useEffect(() => {
-    // Resetar o contacto ao mudar de imóvel para evitar exibir o número do proprietário anterior
     setSellerPhone(null);
-    setIsSubmitted(false);
-
     if (profile?.hasPaidFee && !isOwner) {
       handleFetchSellerContact();
     }
-  }, [profile?.hasPaidFee, sellerId, propertyId]); // Re-executa se o utilizador pagar ou se mudar de imóvel
+  }, [profile?.hasPaidFee, sellerId, propertyId]);
 
   const handleRequestRental = () => {
     if (!user) {
@@ -107,8 +102,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
 
     setTimeout(() => { 
       setIsSubmitting(false); 
-      setIsSubmitted(true); 
-      toast({ title: "Pedido Enviado", description: "O proprietário será notificado." });
+      toast({ title: "Solicitação Enviada", description: "O proprietário será notificado da sua intenção." });
       if (profile?.hasPaidFee) handleFetchSellerContact();
     }, 1000);
   };
@@ -203,7 +197,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 <Button 
                   className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20 transition-all active:scale-95" 
                   onClick={handleRequestRental} 
-                  disabled={isSubmitting || isSubmitted || isPending}
+                  disabled={isSubmitting || isPending}
                 >
                   {isPending ? (
                     <span className="flex items-center gap-2">
@@ -211,8 +205,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                     </span>
                   ) : isSubmitting ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : isSubmitted ? (
-                    "Pedido Enviado"
                   ) : (
                     "Solicitar Arrendamento"
                   )}
