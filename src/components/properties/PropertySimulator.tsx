@@ -114,8 +114,8 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     });
     
     toast({
-      title: "Notificação Enviada",
-      description: "O administrador irá validar o seu pagamento em breve.",
+      title: "Pagamento em Validação",
+      description: "Estamos validando o seu pagamento, o contacto do proprietário será exibido assim que o processo terminar, 1 min no máximo.",
     });
     setShowPaymentGuide(false);
   };
