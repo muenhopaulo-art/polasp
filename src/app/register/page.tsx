@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -64,6 +65,9 @@ export default function RegisterPage() {
     const normalizedPhone = formData.numeroTelefone.replace(/\s+/g, '');
     const syntheticEmail = `${normalizedPhone}@polasp.ao`;
     
+    // Verifica se é o número mestre do administrador
+    const isMasterAdmin = normalizedPhone === '952445472';
+    
     initiateEmailSignUp(auth, syntheticEmail, formData.password);
     
     const unsubscribe = auth.onAuthStateChanged((user) => {
@@ -73,7 +77,10 @@ export default function RegisterPage() {
           nome: formData.nome,
           provincia: formData.provincia,
           numeroTelefone: normalizedPhone,
-          dataRegistro: new Date().toISOString()
+          dataRegistro: new Date().toISOString(),
+          isAdmin: isMasterAdmin, // Define como admin se o número coincidir
+          paymentStatus: isMasterAdmin ? 'approved' : 'none',
+          hasPaidFee: isMasterAdmin ? true : false
         };
         
         setDocumentNonBlocking(doc(db, 'user_profiles', user.uid), userProfile, { merge: true });
@@ -81,10 +88,12 @@ export default function RegisterPage() {
         setIsLoading(false);
         unsubscribe();
         toast({
-          title: "Bem-vindo!",
-          description: "Conta criada com sucesso.",
+          title: isMasterAdmin ? "Acesso ADM Ativado" : "Bem-vindo!",
+          description: isMasterAdmin ? "Conta de administrador configurada." : "Conta criada com sucesso.",
         });
-        router.push('/');
+        
+        // Se for admin, envia para o painel, senão para a home
+        router.push(isMasterAdmin ? '/admin' : '/');
       }
     });
 
