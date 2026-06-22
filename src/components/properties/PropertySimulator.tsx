@@ -5,12 +5,13 @@ import { useState } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard, LogIn } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import Link from 'next/link';
 
 interface PropertySimulatorProps {
   property: Property;
@@ -58,13 +59,8 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestRental = () => {
-    if (!user) {
-      toast({ title: "Inicie Sessão", description: "Inicie sessão para solicitar arrendamento." });
-      router.push('/login');
-      return;
-    }
-
-    if (!profile?.hasPaidFee) {
+    // Se não estiver logado ou não tiver pago, mostra o guia
+    if (!user || (!profile?.hasPaidFee && !isOwner)) {
       setShowPaymentGuide(true);
       return;
     }
@@ -94,15 +90,19 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const generatePaymentCode = () => {
-    if (!user) return "";
     const prefix = "POLASP";
-    const userIdPart = user.uid.slice(-4).toUpperCase();
+    const idPart = user ? user.uid.slice(-4).toUpperCase() : Math.random().toString(36).substring(7).toUpperCase();
     const randomPart = Math.floor(1000 + Math.random() * 9000);
-    return `${prefix}-${userIdPart}-${randomPart}`;
+    return `${prefix}-${idPart}-${randomPart}`;
   };
 
   const handleNotifyPayment = () => {
-    if (!user) return;
+    if (!user) {
+      toast({ title: "Identificação Necessária", description: "Por favor, entre na sua conta para que possamos validar o seu pagamento." });
+      router.push('/login');
+      return;
+    }
+    
     const code = profile?.paymentCode || generatePaymentCode();
     
     updateDocumentNonBlocking(doc(db, 'user_profiles', user.uid), {
@@ -118,8 +118,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const copyToClipboard = (text: string) => {
+    if (!text) return;
     navigator.clipboard.writeText(text);
-    toast({ title: "Copiado!", description: "Código copiado para a área de transferência." });
+    toast({ title: "Copiado!", description: "Texto copiado para a área de transferência." });
   };
 
   if (!isAvailable) {
@@ -180,20 +181,10 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 <Button 
                   className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" 
                   onClick={handleRequestRental} 
-                  disabled={isSubmitting || isOwner || isSubmitted}
+                  disabled={isSubmitting || isSubmitted}
                 >
                   {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : isSubmitted ? "Pedido Enviado" : "Solicitar Arrendamento"}
                 </Button>
-
-                {!profile?.hasPaidFee && (
-                  <Button 
-                    variant="outline" 
-                    className="w-full h-14 border-blue-200 text-blue-600 font-black rounded-2xl uppercase text-xs" 
-                    onClick={() => setShowPaymentGuide(true)}
-                  >
-                    Desbloquear Contactos (500 Kz)
-                  </Button>
-                )}
               </div>
             )}
 
@@ -212,7 +203,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             </div>
             <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-white">Guia de Pagamento</DialogTitle>
             <DialogDescription className="text-blue-100 font-medium">
-              Taxa única de acesso ilimitado.
+              Taxa única para acesso ilimitado aos proprietários.
             </DialogDescription>
           </div>
           
@@ -220,7 +211,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 text-center space-y-1">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Valor a Pagar</p>
               <p className="text-4xl font-black text-slate-900">500 Kz</p>
-              <p className="text-[10px] font-bold text-blue-600 uppercase pt-2">Válido para todos os imóveis</p>
+              <p className="text-[11px] font-bold text-blue-600 pt-2 leading-tight">Esta taxa é cobrada uma única vez. Se clicar noutros anúncios, não lhe será cobrado mais nada.</p>
             </div>
 
             <div className="space-y-4">
@@ -248,18 +239,24 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex gap-3">
               <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0" />
               <p className="text-[11px] text-orange-800 font-bold leading-relaxed">
-                Instrução: Faça o pagamento via Express e coloque o código acima na mensagem/referência do pagamento.
+                Instrução: Faça o pagamento via Express e coloque o código acima na mensagem/referência do pagamento. Assim que aprovado, os dados do proprietário serão exibidos.
               </p>
             </div>
 
-            <div className="space-y-3">
-              <Button className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" onClick={handleNotifyPayment}>
-                Já Fiz o Pagamento
+            {!user ? (
+              <Button asChild className="w-full h-14 bg-red-600 hover:bg-red-700 font-black rounded-xl uppercase">
+                <Link href="/login"><LogIn className="h-4 w-4 mr-2" /> Entrar para Validar Pagamento</Link>
               </Button>
-              <p className="text-[9px] text-center text-slate-400 font-bold uppercase">
-                O acesso será libertado após validação do ADM.
-              </p>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                <Button className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" onClick={handleNotifyPayment}>
+                  Já Fiz o Pagamento
+                </Button>
+                <p className="text-[9px] text-center text-slate-400 font-bold uppercase">
+                  O acesso será libertado após validação do ADM.
+                </p>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
