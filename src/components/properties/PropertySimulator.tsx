@@ -22,7 +22,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   const { user } = useUser();
   const db = useFirestore();
   
-  const { price, sellerId, status, paymentTerms } = property;
+  const { id: propertyId, price, sellerId, status, paymentTerms } = property;
   const isOwner = user?.uid === sellerId;
   const isAvailable = status === 'disponivel';
   
@@ -51,13 +51,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     return generatePaymentCode();
   }, [profile?.paymentCode, user?.uid, showPaymentGuide]);
 
-  // Sincronização em tempo real: Quando aprovado, busca o contacto
-  useEffect(() => {
-    if (profile?.hasPaidFee && !sellerPhone && !loadingPhone && !isOwner) {
-      handleFetchSellerContact();
-    }
-  }, [profile?.hasPaidFee, sellerId]);
-
   const handleFetchSellerContact = async () => {
     if (!sellerId) return;
     setLoadingPhone(true);
@@ -65,7 +58,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       const sellerProfileDoc = await getDoc(doc(db, 'user_profiles', sellerId));
       if (sellerProfileDoc.exists()) {
         setSellerPhone(sellerProfileDoc.data().numeroTelefone);
-        // Se a modal de pagamento estiver aberta, fecha-a pois já está validado
         setShowPaymentGuide(false);
       }
     } catch (e) {
@@ -74,6 +66,17 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       setLoadingPhone(false);
     }
   };
+
+  // Sincronização em tempo real e persistência: busca o contacto sempre que a página carrega se a taxa estiver paga
+  useEffect(() => {
+    // Resetar o contacto ao mudar de imóvel para evitar exibir o número do proprietário anterior
+    setSellerPhone(null);
+    setIsSubmitted(false);
+
+    if (profile?.hasPaidFee && !isOwner) {
+      handleFetchSellerContact();
+    }
+  }, [profile?.hasPaidFee, sellerId, propertyId]); // Re-executa se o utilizador pagar ou se mudar de imóvel
 
   const handleRequestRental = () => {
     if (!user) {
@@ -106,7 +109,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       setIsSubmitting(false); 
       setIsSubmitted(true); 
       toast({ title: "Pedido Enviado", description: "O proprietário será notificado." });
-      handleFetchSellerContact();
+      if (profile?.hasPaidFee) handleFetchSellerContact();
     }, 1000);
   };
 
@@ -186,7 +189,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             ) : loadingPhone ? (
               <div className="flex flex-col items-center justify-center py-10 gap-4 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">Obtendo contacto aprovado...</p>
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">A carregar contacto...</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -283,13 +286,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               </div>
             </div>
 
-            <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex gap-3">
-              <Info className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-orange-800 font-bold leading-relaxed">
-                Instrução: Pague via Express e coloque o código acima na mensagem do pagamento. O acesso será libertado em menos de 1 min após validação.
-              </p>
-            </div>
-
             {!user ? (
               <Button asChild className="w-full h-14 bg-red-600 hover:bg-red-700 font-black rounded-xl uppercase shadow-lg shadow-red-900/20">
                 <Link href="/login"><LogIn className="h-4 w-4 mr-2" /> Entrar para Validar</Link>
@@ -307,9 +303,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                     </span>
                   ) : "Já Fiz o Pagamento"}
                 </Button>
-                <p className="text-[9px] text-center text-slate-400 font-bold uppercase tracking-widest">
-                  O ADM libertará o seu acesso em instantes.
-                </p>
               </div>
             )}
           </div>
