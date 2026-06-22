@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,19 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     return new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(value);
   };
 
+  const generatePaymentCode = () => {
+    const prefix = "POLASP";
+    const idPart = user ? user.uid.slice(-4).toUpperCase() : Math.random().toString(36).substring(7).toUpperCase();
+    const randomPart = Math.floor(1000 + Math.random() * 9000);
+    return `${prefix}-${idPart}-${randomPart}`;
+  };
+
+  // Garante que o código seja gerado imediatamente para exibição
+  const activePaymentCode = useMemo(() => {
+    if (profile?.paymentCode) return profile.paymentCode;
+    return generatePaymentCode();
+  }, [profile?.paymentCode, user?.uid, showPaymentGuide]);
+
   const handleFetchSellerContact = async () => {
     if (!profile?.hasPaidFee && !isOwner) {
       setShowPaymentGuide(true);
@@ -59,7 +72,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestRental = () => {
-    // Se não estiver logado ou não tiver pago, mostra o guia
     if (!user || (!profile?.hasPaidFee && !isOwner)) {
       setShowPaymentGuide(true);
       return;
@@ -89,13 +101,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     }, 1000);
   };
 
-  const generatePaymentCode = () => {
-    const prefix = "POLASP";
-    const idPart = user ? user.uid.slice(-4).toUpperCase() : Math.random().toString(36).substring(7).toUpperCase();
-    const randomPart = Math.floor(1000 + Math.random() * 9000);
-    return `${prefix}-${idPart}-${randomPart}`;
-  };
-
   const handleNotifyPayment = () => {
     if (!user) {
       toast({ title: "Identificação Necessária", description: "Por favor, entre na sua conta para que possamos validar o seu pagamento." });
@@ -103,11 +108,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       return;
     }
     
-    const code = profile?.paymentCode || generatePaymentCode();
-    
     updateDocumentNonBlocking(doc(db, 'user_profiles', user.uid), {
       paymentStatus: 'pending',
-      paymentCode: code
+      paymentCode: activePaymentCode
     });
     
     toast({
@@ -203,7 +206,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             </div>
             <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-white">Guia de Pagamento</DialogTitle>
             <DialogDescription className="text-blue-100 font-medium">
-              Taxa única para acesso ilimitado aos proprietários.
+              Taxa única para acesso ilimitado aos imóveis na nossa plataforma.
             </DialogDescription>
           </div>
           
@@ -228,9 +231,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               <div className="flex justify-between items-center p-4 bg-white border rounded-2xl border-blue-100">
                 <div>
                   <p className="text-[9px] font-black text-blue-400 uppercase">Código de Referência</p>
-                  <p className="font-black text-blue-700">{profile?.paymentCode || "GERANDO..."}</p>
+                  <p className="font-black text-blue-700">{activePaymentCode}</p>
                 </div>
-                <Button size="icon" variant="ghost" className="rounded-full text-blue-600" onClick={() => copyToClipboard(profile?.paymentCode || "")}>
+                <Button size="icon" variant="ghost" className="rounded-full text-blue-600" onClick={() => copyToClipboard(activePaymentCode)}>
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
