@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard, LogIn } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, Key, Info, Wallet, Copy, ShieldAlert, Phone, CreditCard, LogIn, XCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, getDoc } from 'firebase/firestore';
@@ -46,18 +46,19 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     return `${prefix}-${idPart}-${randomPart}`;
   };
 
-  // Garante que o código seja gerado imediatamente para exibição
   const activePaymentCode = useMemo(() => {
     if (profile?.paymentCode) return profile.paymentCode;
     return generatePaymentCode();
   }, [profile?.paymentCode, user?.uid, showPaymentGuide]);
 
-  const handleFetchSellerContact = async () => {
-    if (!profile?.hasPaidFee && !isOwner) {
-      setShowPaymentGuide(true);
-      return;
+  // Se o pagamento for aprovado e ainda não carregámos o telefone, tentamos carregar
+  useEffect(() => {
+    if (profile?.hasPaidFee && !sellerPhone && !loadingPhone && !isOwner) {
+      handleFetchSellerContact();
     }
+  }, [profile?.hasPaidFee]);
 
+  const handleFetchSellerContact = async () => {
     setLoadingPhone(true);
     try {
       const sellerProfileDoc = await getDoc(doc(db, 'user_profiles', sellerId));
@@ -72,7 +73,12 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
   };
 
   const handleRequestRental = () => {
-    if (!user || (!profile?.hasPaidFee && !isOwner)) {
+    if (!user) {
+      setShowPaymentGuide(true);
+      return;
+    }
+
+    if (!profile?.hasPaidFee && !isOwner) {
       setShowPaymentGuide(true);
       return;
     }
@@ -117,7 +123,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       title: "Pagamento em Validação",
       description: "Estamos validando o seu pagamento, o contacto do proprietário será exibido assim que o processo terminar, 1 min no máximo.",
     });
-    setShowPaymentGuide(false);
   };
 
   const copyToClipboard = (text: string) => {
@@ -135,6 +140,9 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
       </Card>
     );
   }
+
+  const isPending = profile?.paymentStatus === 'pending';
+  const isRejected = profile?.paymentStatus === 'rejected';
 
   return (
     <div className="space-y-6">
@@ -184,10 +192,26 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 <Button 
                   className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white text-base font-black rounded-2xl uppercase shadow-xl shadow-blue-900/20" 
                   onClick={handleRequestRental} 
-                  disabled={isSubmitting || isSubmitted}
+                  disabled={isSubmitting || isSubmitted || isPending}
                 >
-                  {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : isSubmitted ? "Pedido Enviado" : "Solicitar Arrendamento"}
+                  {isPending ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-5 w-5 animate-spin" /> Validando...
+                    </span>
+                  ) : isSubmitting ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : isSubmitted ? (
+                    "Pedido Enviado"
+                  ) : (
+                    "Solicitar Arrendamento"
+                  )}
                 </Button>
+                
+                {isPending && (
+                  <p className="text-[10px] text-center text-blue-600 font-black uppercase animate-pulse">
+                    Validando pagamento (máximo 1 min)
+                  </p>
+                )}
               </div>
             )}
 
@@ -211,6 +235,15 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
           </div>
           
           <div className="p-8 space-y-6">
+            {isRejected && (
+              <div className="bg-red-50 p-4 rounded-2xl border border-red-100 flex gap-3 animate-in shake-1">
+                <XCircle className="h-5 w-5 text-red-600 shrink-0" />
+                <p className="text-[11px] text-red-800 font-bold leading-relaxed">
+                  O seu pagamento anterior não foi validado. Por favor, verifique se efetuou o pagamento via Express com o código correto e tente notificar novamente.
+                </p>
+              </div>
+            )}
+
             <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 text-center space-y-1">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Valor a Pagar</p>
               <p className="text-4xl font-black text-slate-900">500 Kz</p>
@@ -252,8 +285,16 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
               </Button>
             ) : (
               <div className="space-y-3">
-                <Button className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" onClick={handleNotifyPayment}>
-                  Já Fiz o Pagamento
+                <Button 
+                  className="w-full h-14 bg-blue-600 hover:bg-blue-700 font-black rounded-xl uppercase" 
+                  onClick={handleNotifyPayment}
+                  disabled={isPending}
+                >
+                  {isPending ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Validando pagamento (máximo 1 min)
+                    </span>
+                  ) : "Já Fiz o Pagamento"}
                 </Button>
                 <p className="text-[9px] text-center text-slate-400 font-bold uppercase">
                   O acesso será libertado após validação do ADM.

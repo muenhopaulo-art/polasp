@@ -23,7 +23,8 @@ import {
   ShieldCheck,
   PauseCircle,
   CreditCard,
-  UserCheck
+  UserCheck,
+  XCircle
 } from 'lucide-react';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy, doc, getDoc, where } from 'firebase/firestore';
@@ -96,6 +97,14 @@ export default function AdminPanel() {
       paymentStatus: 'approved'
     });
     toast({ title: "Pagamento Aprovado", description: "O utilizador agora tem acesso ilimitado." });
+  };
+
+  const handleRejectPayment = (userId: string) => {
+    updateDocumentNonBlocking(doc(db, 'user_profiles', userId), {
+      hasPaidFee: false,
+      paymentStatus: 'rejected'
+    });
+    toast({ variant: "destructive", title: "Pagamento Rejeitado", description: "O utilizador verá o erro e terá de solicitar novamente." });
   };
 
   if (isUserLoading || isProfileLoading) {
@@ -308,6 +317,9 @@ export default function AdminPanel() {
                       <div className="flex gap-3">
                         <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 h-12 rounded-xl font-black uppercase text-[10px]" onClick={() => handleApprovePayment(u.id)}>
                           <UserCheck className="h-4 w-4 mr-2" /> Aprovar Taxa
+                        </Button>
+                        <Button variant="outline" className="flex-1 text-red-600 border-red-200 hover:bg-red-50 h-12 rounded-xl font-black uppercase text-[10px]" onClick={() => handleRejectPayment(u.id)}>
+                          <XCircle className="h-4 w-4 mr-2" /> Rejeitar
                         </Button>
                       </div>
                     </Card>

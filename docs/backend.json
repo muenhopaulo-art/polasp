@@ -33,7 +33,7 @@
         },
         "paymentStatus": {
           "type": "string",
-          "enum": ["none", "pending", "approved"],
+          "enum": ["none", "pending", "approved", "rejected"],
           "description": "Status of the one-time fee payment."
         },
         "paymentCode": {
