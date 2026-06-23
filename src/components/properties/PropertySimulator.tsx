@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Property } from '@/types/property';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ import { collection, doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import Link from 'next/link';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface PropertySimulatorProps {
   property: Property;
@@ -38,6 +40,37 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     return new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(value);
   };
 
+  const handleFetchSellerContact = useCallback(async () => {
+    if (!sellerId || !db) return;
+    setLoadingPhone(true);
+    
+    getDoc(doc(db, 'user_profiles', sellerId))
+      .then((sellerProfileDoc) => {
+        if (sellerProfileDoc.exists()) {
+          setSellerPhone(sellerProfileDoc.data().numeroTelefone);
+          setShowPaymentGuide(false);
+        }
+        setLoadingPhone(false);
+      })
+      .catch(async (error) => {
+        setLoadingPhone(false);
+        const permissionError = new FirestorePermissionError({
+          path: `user_profiles/${sellerId}`,
+          operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  }, [db, sellerId]);
+
+  useEffect(() => {
+    // Sempre que o estado de pagamento mudar para verdadeiro, ou trocarmos de imóvel, tentamos buscar o contacto
+    if (profile?.hasPaidFee && !isOwner && sellerId) {
+      handleFetchSellerContact();
+    } else {
+      setSellerPhone(null);
+    }
+  }, [profile?.hasPaidFee, isOwner, sellerId, propertyId, handleFetchSellerContact]);
+
   const generatePaymentCode = () => {
     const prefix = "POLASP";
     const idPart = user ? user.uid.slice(-4).toUpperCase() : Math.random().toString(36).substring(7).toUpperCase();
@@ -49,29 +82,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     if (profile?.paymentCode) return profile.paymentCode;
     return generatePaymentCode();
   }, [profile?.paymentCode, user?.uid, showPaymentGuide]);
-
-  const handleFetchSellerContact = async () => {
-    if (!sellerId) return;
-    setLoadingPhone(true);
-    try {
-      const sellerProfileDoc = await getDoc(doc(db, 'user_profiles', sellerId));
-      if (sellerProfileDoc.exists()) {
-        setSellerPhone(sellerProfileDoc.data().numeroTelefone);
-        setShowPaymentGuide(false);
-      }
-    } catch (e) {
-      console.error("Erro ao buscar contacto:", e);
-    } finally {
-      setLoadingPhone(false);
-    }
-  };
-
-  useEffect(() => {
-    setSellerPhone(null);
-    if (profile?.hasPaidFee && !isOwner) {
-      handleFetchSellerContact();
-    }
-  }, [profile?.hasPaidFee, sellerId, propertyId]);
 
   const handleRequestRental = () => {
     if (!user) {
@@ -103,7 +113,6 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     setTimeout(() => { 
       setIsSubmitting(false); 
       toast({ title: "Solicitação Enviada", description: "O proprietário será notificado da sua intenção." });
-      if (profile?.hasPaidFee) handleFetchSellerContact();
     }, 1000);
   };
 
@@ -183,7 +192,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
             ) : loadingPhone ? (
               <div className="flex flex-col items-center justify-center py-10 gap-4 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">A carregar contacto...</p>
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">Obtendo contacto aprovado...</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -201,7 +210,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 >
                   {isPending ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin" /> Validando...
+                      <Loader2 className="h-5 w-5 animate-spin" /> Validando pagamento (máximo 1 min)
                     </span>
                   ) : isSubmitting ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -291,7 +300,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 >
                   {isPending ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin" /> Validando... (1 min)
+                      <Loader2 className="h-5 w-5 animate-spin" /> Validando pagamento (máximo 1 min)
                     </span>
                   ) : "Já Fiz o Pagamento"}
                 </Button>

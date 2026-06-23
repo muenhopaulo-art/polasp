@@ -17,10 +17,15 @@ service cloud.firestore {
       return isSignedIn() && get(/databases/$(database)/documents/user_profiles/$(request.auth.uid)).data.isAdmin == true;
     }
 
+    function hasPaid() {
+      return isSignedIn() && get(/databases/$(database)/documents/user_profiles/$(request.auth.uid)).data.hasPaidFee == true;
+    }
+
     // --- Collection Rules ---
 
     match /user_profiles/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
+      // Permitimos a leitura se for o dono, se for admin ou se o utilizador já pagou a taxa única (para ver contactos)
+      allow read: if isOwner(userId) || isAdmin() || hasPaid();
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
