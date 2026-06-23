@@ -1,3 +1,4 @@
+
 export type PropertyType = 'casa' | 'apartamento' | 'quarto' | 'escritorio';
 export type TransactionType = 'arrendamento';
 export type PropertyStatus = 'disponivel' | 'negociacao' | 'arrendado';
@@ -36,4 +37,5 @@ export interface Property {
   createdAt: string;
   isPublished: boolean;
   status: PropertyStatus;
+  viewCount?: number;
 }

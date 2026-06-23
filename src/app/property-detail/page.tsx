@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { PropertySimulator } from '@/components/properties/PropertySimulator';
@@ -10,7 +10,7 @@ import { MapPin, Maximize2, Share2, Heart, Calendar, Loader2, Trash2, Edit3, Eye
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useDoc, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, increment } from 'firebase/firestore';
 import { Property } from '@/types/property';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -47,6 +47,15 @@ function PropertyDetailContent() {
   }, [db, user]);
 
   const { data: profile } = useDoc(userProfileRef);
+
+  // Incrementar contador de visualizações
+  useEffect(() => {
+    if (id && db) {
+      updateDocumentNonBlocking(doc(db, 'public_imoveis', id), {
+        viewCount: increment(1)
+      });
+    }
+  }, [id, db]);
 
   if (!id) return <div className="min-h-screen flex items-center justify-center text-muted-foreground text-sm font-bold">ID inválido.</div>;
 
@@ -162,7 +171,7 @@ function PropertyDetailContent() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-6 rounded-[2rem] border shadow-xl">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 bg-white p-6 rounded-[2rem] border shadow-xl">
               <div className="flex flex-col items-center text-center">
                 <Wallet className="h-6 w-6 text-accent mb-2" />
                 <span className="text-[10px] font-black uppercase text-slate-400">Pagamento</span>
@@ -182,6 +191,11 @@ function PropertyDetailContent() {
                 <Calendar className="h-6 w-6 text-primary mb-2" />
                 <span className="text-[10px] font-black uppercase text-slate-400">Publicado</span>
                 <span className="font-bold text-slate-900">{property.createdAt ? new Date(property.createdAt).toLocaleDateString('pt-AO') : 'Recente'}</span>
+              </div>
+              <div className="flex flex-col items-center text-center col-span-2 md:col-span-1">
+                <Eye className="h-6 w-6 text-accent mb-2" />
+                <span className="text-[10px] font-black uppercase text-slate-400">Visitas</span>
+                <span className="font-bold text-slate-900">{property.viewCount || 0} visualizações</span>
               </div>
             </div>
 

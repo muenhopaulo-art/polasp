@@ -75,9 +75,11 @@
         "currentCondition": { "type": "string" },
         "price": { "type": "number" },
         "location": { "type": "string" },
+        "province": { "type": "string" },
         "images": { "type": "array", "items": { "type": "string" } },
         "isPublished": { "type": "boolean" },
         "status": { "type": "string", "enum": ["disponivel", "negociacao", "arrendado"] },
+        "viewCount": { "type": "number", "description": "Number of times the property was viewed." },
         "paymentTerms": {
           "type": "object",
           "properties": {
