@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -119,7 +120,15 @@ export default function PublishPage() {
     setTimeout(() => router.push('/my-properties'), 1500);
   };
 
-  if (isUserLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  if (isUserLoading) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <div className="text-center">
+        <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">

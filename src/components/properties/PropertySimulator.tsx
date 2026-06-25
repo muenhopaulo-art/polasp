@@ -130,7 +130,7 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
     
     toast({
       title: "Pagamento em Validação",
-      description: "Estamos validando o seu pagamento, o contacto do proprietário será exibido assim que o processo terminar, 1 min no máximo.",
+      description: "Estamos validando o seu pagamento, o contacto do proprietário sera exibido assim qe o processo terminar 1min no maximo.",
     });
   };
 
@@ -190,9 +190,12 @@ export function PropertySimulator({ property }: PropertySimulatorProps) {
                 </Button>
               </div>
             ) : loadingPhone ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-4 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
+              <div className="flex flex-col items-center justify-center py-10 gap-3 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest animate-pulse">Obtendo contacto aprovado...</p>
+                <div className="text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-primary">polasp</p>
+                  <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+                </div>
               </div>
             ) : (
               <div className="space-y-4">

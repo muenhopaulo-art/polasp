@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
@@ -88,7 +89,15 @@ function EditPropertyContent() {
     setTimeout(() => router.push(`/property-detail?id=${id}`), 1500);
   };
 
-  if (isPropertyLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  if (isPropertyLoading) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <div className="text-center">
+        <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -204,7 +213,15 @@ function EditPropertyContent() {
 
 export default function EditPropertyPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}>
+    <Suspense fallback={
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-slate-50">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <div className="text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+        </div>
+      </div>
+    }>
       <EditPropertyContent />
     </Suspense>
   );

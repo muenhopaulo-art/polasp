@@ -145,9 +145,12 @@ export default function Home() {
           </div>
 
           {isLoading && multiplier === 1 ? (
-            <div className="flex flex-col items-center justify-center py-40 gap-6">
+            <div className="flex flex-col items-center justify-center py-40 gap-4">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Sincronizando com Angola...</p>
+              <div className="text-center">
+                <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
@@ -165,9 +168,12 @@ export default function Home() {
 
           <div ref={loaderRef} className="h-40 flex items-center justify-center mt-20">
             {infiniteProperties.length > 0 && (
-              <div className="flex flex-col items-center gap-4">
+              <div className="flex flex-col items-center gap-3">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-[10px] uppercase font-black tracking-widest text-slate-300">Carregando mais do polasp...</p>
+                <div className="text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-primary">polasp</p>
+                  <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+                </div>
               </div>
             )}
           </div>

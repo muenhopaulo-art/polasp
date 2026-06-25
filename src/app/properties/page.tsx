@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, Suspense } from 'react';
@@ -140,9 +141,12 @@ function PropertiesContent() {
         </div>
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-32 gap-6">
+          <div className="flex flex-col items-center justify-center py-32 gap-3">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 animate-pulse">Sincronizando montra polasp...</p>
+            <div className="text-center">
+              <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -173,8 +177,12 @@ export default function PropertiesPage() {
     <div className="min-h-screen bg-slate-50 pb-24">
       <Navbar />
       <Suspense fallback={
-        <div className="flex items-center justify-center py-20">
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="text-center">
+            <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+          </div>
         </div>
       }>
         <PropertiesContent />

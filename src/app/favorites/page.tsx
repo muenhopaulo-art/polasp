@@ -36,9 +36,12 @@ export default function FavoritesPage() {
 
   if (isUserLoading || isProfileLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-muted/30">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-muted/30">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="text-muted-foreground">A carregar os seus favoritos...</p>
+        <div className="text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+        </div>
       </div>
     );
   }
@@ -72,8 +75,12 @@ export default function FavoritesPage() {
           </div>
 
           {isPropertiesLoading && hasFavorites ? (
-            <div className="flex flex-col items-center justify-center py-32 gap-4">
+            <div className="flex flex-col items-center justify-center py-32 gap-3">
               <Loader2 className="h-12 w-12 text-primary animate-spin" />
+              <div className="text-center">
+                <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

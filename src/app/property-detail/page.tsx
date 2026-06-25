@@ -59,7 +59,15 @@ function PropertyDetailContent() {
 
   if (!id) return <div className="min-h-screen flex items-center justify-center text-muted-foreground text-sm font-bold">ID inválido.</div>;
 
-  if (isLoading) return <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50"><Loader2 className="h-10 w-10 text-primary animate-spin" /><p className="text-xs font-black uppercase tracking-widest text-slate-400">Buscando detalhes...</p></div>;
+  if (isLoading) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50">
+      <Loader2 className="h-10 w-10 text-primary animate-spin" />
+      <div className="text-center">
+        <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+      </div>
+    </div>
+  );
 
   if (!property) return <div className="min-h-screen flex items-center justify-center text-muted-foreground text-sm font-bold">Imóvel não encontrado.</div>;
 
@@ -237,7 +245,15 @@ function PropertyDetailContent() {
 
 export default function PropertyDetailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}>
+    <Suspense fallback={
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 gap-3">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <div className="text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+        </div>
+      </div>
+    }>
       <PropertyDetailContent />
     </Suspense>
   );

@@ -52,9 +52,12 @@ export default function InquiriesPage() {
 
   if (isUserLoading || isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-muted/30">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-muted/30">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="text-muted-foreground">A carregar as suas propostas...</p>
+        <div className="text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+        </div>
       </div>
     );
   }

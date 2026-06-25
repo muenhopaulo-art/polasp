@@ -27,9 +27,12 @@ export default function MyPropertiesPage() {
 
   if (isUserLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-slate-50">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Acedendo ao seu património...</p>
+        <div className="text-center">
+          <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+        </div>
       </div>
     );
   }
@@ -64,9 +67,12 @@ export default function MyPropertiesPage() {
           </div>
 
           {isQueryLoading ? (
-            <div className="flex flex-col items-center justify-center py-32 gap-4">
+            <div className="flex flex-col items-center justify-center py-32 gap-3">
               <Loader2 className="h-10 w-10 text-primary animate-spin" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Sincronizando inventário...</p>
+              <div className="text-center">
+                <p className="text-sm font-black uppercase tracking-widest text-primary">polasp</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">a carregar...</p>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">

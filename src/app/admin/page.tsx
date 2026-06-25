@@ -111,7 +111,10 @@ export default function AdminPanel() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50">
         <Loader2 className="h-10 w-10 text-red-600 animate-spin" />
-        <p className="text-slate-500 font-bold italic">Acedendo à consola...</p>
+        <div className="text-center space-y-1">
+          <p className="text-sm font-black uppercase tracking-widest text-slate-900">polasp</p>
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">a carregar...</p>
+        </div>
       </div>
     );
   }
@@ -170,7 +173,10 @@ export default function AdminPanel() {
                 {isInquiriesLoading ? (
                   <div className="py-24 flex flex-col items-center justify-center gap-4 border-2 border-dashed border-slate-200 rounded-[3rem] bg-white">
                     <Loader2 className="h-10 w-10 animate-spin text-red-600" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Sincronizando...</p>
+                    <div className="text-center space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-900">polasp</p>
+                      <p className="text-[8px] font-black uppercase tracking-widest text-slate-400">a carregar...</p>
+                    </div>
                   </div>
                 ) : inquiries && inquiries.length > 0 ? (
                   inquiries.map((inq) => {
@@ -289,7 +295,13 @@ export default function AdminPanel() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {isPaymentsLoading ? (
-                  <div className="col-span-full py-24 flex justify-center"><Loader2 className="h-10 w-10 animate-spin text-red-600" /></div>
+                  <div className="col-span-full py-24 flex flex-col items-center justify-center gap-3">
+                    <Loader2 className="h-10 w-10 animate-spin text-red-600" />
+                    <div className="text-center">
+                      <p className="text-sm font-black uppercase tracking-widest text-slate-900">polasp</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">a carregar...</p>
+                    </div>
+                  </div>
                 ) : pendingUsers && pendingUsers.length > 0 ? (
                   pendingUsers.map((u) => (
                     <Card key={u.id} className="rounded-[2rem] p-8 border-slate-200 shadow-lg bg-white space-y-6">
