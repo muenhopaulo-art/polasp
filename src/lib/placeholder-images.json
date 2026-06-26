@@ -2,20 +2,20 @@
   "placeholderImages": [
     {
       "id": "hero-bg",
-      "description": "Panorama de uma cidade moderna",
-      "imageUrl": "https://picsum.photos/seed/polasp-city-skyline/1920/1080",
+      "description": "Fundo da página principal - Panorama de Luanda",
+      "imageUrl": "/fundo.jpg",
       "imageHint": "city skyline"
     },
     {
       "id": "cat-apartamentos",
-      "description": "Edifício de apartamentos modernos",
-      "imageUrl": "https://picsum.photos/seed/polasp-apartments/800/600",
+      "description": "Apartamentos em Zonas Centrais",
+      "imageUrl": "/apartamento.jpg",
       "imageHint": "apartment building"
     },
     {
       "id": "cat-casas",
-      "description": "Vivenda moderna em zona residencial",
-      "imageUrl": "https://picsum.photos/seed/polasp-modern-villa/800/600",
+      "description": "Vivendas de Luxo",
+      "imageUrl": "/casa.jpg",
       "imageHint": "residential house"
     },
     {
