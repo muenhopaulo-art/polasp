@@ -10,11 +10,16 @@ import Link from 'next/link';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { Property } from '@/types/property';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function Home() {
   const db = useFirestore();
   const [multiplier, setMultiplier] = useState(1);
   const loaderRef = useRef<HTMLDivElement>(null);
+
+  const heroImage = PlaceHolderImages.find(img => img.id === 'hero-bg');
+  const aptImage = PlaceHolderImages.find(img => img.id === 'cat-apartamentos');
+  const houseImage = PlaceHolderImages.find(img => img.id === 'cat-casas');
 
   const featuredQuery = useMemoFirebase(() => {
     return query(
@@ -58,14 +63,15 @@ export default function Home() {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="relative min-h-[500px] flex items-center justify-center overflow-hidden py-12 md:py-0">
+      <section className="relative min-h-[500px] md:min-h-[600px] flex items-center justify-center overflow-hidden py-12 md:py-0">
         <div className="absolute inset-0 z-0">
           <img 
-            src="https://picsum.photos/seed/angola-apartments/1920/1080" 
-            alt="polasp Arrendamentos" 
-            className="w-full h-full object-cover opacity-40"
+            src={heroImage?.imageUrl} 
+            alt={heroImage?.description} 
+            data-ai-hint={heroImage?.imageHint}
+            className="w-full h-full object-cover opacity-60"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-50/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-50/40 to-transparent" />
         </div>
         
         <div className="container relative z-10 px-4 mx-auto text-center space-y-10">
@@ -73,7 +79,7 @@ export default function Home() {
             <h1 className="text-5xl md:text-8xl font-black font-headline tracking-tighter text-slate-900 leading-[0.9] uppercase">
               Arrendar em <span className="text-primary">Angola</span>
             </h1>
-            <p className="text-lg md:text-2xl text-slate-600 font-medium px-4 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-2xl text-slate-700 font-bold px-4 max-w-2xl mx-auto leading-relaxed drop-shadow-sm">
               Encontre o seu próximo lar com <span className="text-primary font-black">segurança</span> e <span className="text-blue-600 font-black">transparência</span> no polasp.
             </p>
           </div>
@@ -100,7 +106,12 @@ export default function Home() {
       <section className="py-20 container px-4 mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Link href="/properties?type=apartamento" className="group relative h-72 rounded-[2.5rem] overflow-hidden shadow-xl">
-            <img src="https://picsum.photos/seed/apt/800/600" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Apartamentos" />
+            <img 
+              src={aptImage?.imageUrl} 
+              data-ai-hint={aptImage?.imageHint}
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+              alt="Apartamentos" 
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-end p-8 text-white">
               <Building2 className="h-10 w-10 mb-2 text-primary" />
@@ -109,7 +120,12 @@ export default function Home() {
             </div>
           </Link>
           <Link href="/properties?type=casa" className="group relative h-72 rounded-[2.5rem] overflow-hidden shadow-xl">
-            <img src="https://picsum.photos/seed/house/800/600" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Casas" />
+            <img 
+              src={houseImage?.imageUrl} 
+              data-ai-hint={houseImage?.imageHint}
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+              alt="Casas" 
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-end p-8 text-white">
               < Landmark className="h-10 w-10 mb-2 text-primary" />

@@ -1,6 +1,24 @@
 {
   "placeholderImages": [
     {
+      "id": "hero-bg",
+      "description": "Edifício de apartamentos moderno",
+      "imageUrl": "https://picsum.photos/seed/polasp-hero/1920/1080",
+      "imageHint": "modern apartments"
+    },
+    {
+      "id": "cat-apartamentos",
+      "description": "Interior de apartamento de luxo",
+      "imageUrl": "https://picsum.photos/seed/polasp-apt/800/600",
+      "imageHint": "apartment interior"
+    },
+    {
+      "id": "cat-casas",
+      "description": "Vivenda moderna exterior",
+      "imageUrl": "https://picsum.photos/seed/polasp-house/800/600",
+      "imageHint": "modern house"
+    },
+    {
       "id": "terreno-talatona",
       "description": "Terreno amplo em Talatona",
       "imageUrl": "https://picsum.photos/seed/terreno1/800/600",
