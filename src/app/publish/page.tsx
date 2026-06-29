@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -16,7 +15,6 @@ import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
-import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { PropertyType, PaymentFrequency } from '@/types/property';
 import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
@@ -229,21 +227,8 @@ export default function PublishPage() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex justify-between items-center mb-1">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição</Label>
-                  <AIPropertyDescriptionGenerator 
-                    formData={{
-                      ...formData, 
-                      sizeInSquareMeters: 0, 
-                      amenities: [], 
-                      uniqueSellingPoints: [], 
-                      paymentOptions: formData.paymentFrequency,
-                      propertyType: 'casa acabada'
-                    }} 
-                    onGenerated={(d) => setFormData(p => ({...p, description: d}))} 
-                  />
-                </div>
-                <Textarea className="min-h-[120px] rounded-2xl bg-slate-50 border-none font-bold" value={formData.description} onChange={e => setFormData(p => ({...p, description: e.target.value}))} />
+                <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição</Label>
+                <Textarea required className="min-h-[120px] rounded-2xl bg-slate-50 border-none font-bold" value={formData.description} onChange={e => setFormData(p => ({...p, description: e.target.value}))} />
               </div>
             </Card>
 

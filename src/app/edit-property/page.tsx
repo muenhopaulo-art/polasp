@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
@@ -14,7 +13,6 @@ import { toast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { AIPropertyDescriptionGenerator } from '@/components/AIPropertyDescriptionGenerator';
 import { Property, TransactionType, PaymentFrequency } from '@/types/property';
 import { PROVINCIAS_ANGOLA } from '@/lib/constants';
 
@@ -153,21 +151,7 @@ function EditPropertyContent() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex justify-between items-center mb-1">
-                  <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição</Label>
-                  <AIPropertyDescriptionGenerator 
-                    formData={{
-                      propertyType: 'casa acabada',
-                      location: formData.location,
-                      sizeInSquareMeters: 0,
-                      currentCondition: formData.currentCondition,
-                      paymentOptions: formData.paymentFrequency,
-                      amenities: [],
-                      uniqueSellingPoints: []
-                    }}
-                    onGenerated={(desc) => setFormData(p => ({...p, description: desc}))}
-                  />
-                </div>
+                <Label className="font-black text-[10px] uppercase tracking-widest text-slate-400">Descrição</Label>
                 <Textarea className="min-h-[150px] rounded-2xl bg-slate-50 border-none font-bold" value={formData.description} onChange={e => setFormData(p => ({...p, description: e.target.value}))} />
               </div>
             </Card>
